@@ -1,0 +1,8 @@
+# Build-Ausgaben und Release-ZIPs nicht ins Repo
+bin/
+obj/
+publish/
+GamingHub-Release/
+Release/
+*.zip
+.DS_Store

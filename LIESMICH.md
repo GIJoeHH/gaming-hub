@@ -1,0 +1,50 @@
+# Gaming Hub 1.1
+
+Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Schwarz/blau mit RGB.
+
+## Einrichtung (einmalig, mit Eltern-Passwort)
+
+1. ZIP auf den PC kopieren. Rechtsklick › **Eigenschaften** › Haken bei **„Zulassen“** › OK.
+   Dann Rechtsklick › **„Alle extrahieren“**.
+2. `GamingHub.exe` im entpackten Ordner starten. SmartScreen-Warnung: „Weitere Informationen“ › „Trotzdem ausführen“.
+   Der Hub startet **ohne** Passwort-Abfrage.
+3. Oben erscheint der Hinweis zum Hintergrunddienst › **„Einrichten (Eltern)“** › Eltern-Passwort eingeben.
+   Der Hub kopiert sich nach `C:\Programme\GamingHub`, startet den Dienst „Gaming Hub Sensoren“
+   und legt die Verknüpfung **„Gaming Hub“** auf den Desktop.
+4. Ab jetzt nur noch über die Desktop-Verknüpfung starten – **nie wieder Passwort**.
+   Der entpackte Ordner kann weg.
+5. Für die CPU-Temperatur einmalig den kostenlosen Treiber **PawnIO** installieren (Button im Hub, braucht ebenfalls das Eltern-Passwort).
+
+**Updates:** neue Version entpacken, starten, unter Einstellungen › System › **„Dienst (neu) einrichten“** – einmal Passwort, fertig.
+
+**Entfernen:** Einstellungen › System › „Dienst entfernen“.
+
+## Was kann der Hub?
+
+| Bereich | Funktion |
+|---|---|
+| **CPU / GPU / RAM** | Auslastung und Temperatur als Rundanzeigen, dazu Takt, VRAM, Stromverbrauch, Lüfter |
+| **Spiel** | wird automatisch erkannt (Vollbild oder Spiele-Ordner); sonst „Spiel wählen“ |
+| **FPS** | aktuelle FPS, **1 % Low** (zeigt Ruckler), Frametime-Kurve |
+| **Netzwerk** | Ping, **Jitter** (Schwankung), **Paketverlust**, Bewertung „Super … Schlecht“ |
+| **Optimize** | schließt angehakte Hintergrund-Apps, Spiel bekommt hohe Priorität, Energieplan Höchstleistung, Windows-Spielmodus an. „Zurücksetzen“ macht Priorität und Energieplan rückgängig (passiert beim Beenden auch automatisch) |
+| **Overlay** | kleine Anzeige über dem Spiel, ein/aus mit **Strg + Umschalt + O** |
+| **Warnungen** | Temperatur-Alarm mit Ton, **Hz-Check** (Monitor läuft unter seinen möglichen Hz → Knopf zum Umstellen) |
+| **Farbe** | 12 Farben + freier Farbton; RGB-Regenbogenrahmen; **„Auf Taskleiste anwenden“** färbt die Windows-Taskleiste |
+
+## Gut zu wissen
+
+- **Anti-Cheat:** Der Hub greift nicht in Spiele ein. Die FPS kommen über Windows-Ereignisse (PresentMon von Intel), genau wie bei NVIDIA/AMD-Tools.
+- **Ping:** Viele Spielserver (Fortnite, Valorant, CS2) antworten nicht auf Ping-Anfragen. Dann misst der Hub einen Referenz-Server (Standard 1.1.1.1, einstellbar). Das zeigt trotzdem gut, ob die eigene Leitung gerade Probleme macht.
+- **Overlay:** sichtbar im Fenster- oder **randlosen** Vollbildmodus, nicht im exklusiven Vollbild.
+- **Optimize** beendet nur, was in den Einstellungen angehakt ist. Windows-Systemprozesse, Virenschutz und Anti-Cheat sind fest geschützt. Vorher kommt eine Liste zum Bestätigen.
+- **Taskleistenfarbe** braucht den dunklen Windows-Modus; der wird dabei eingeschaltet. Ändert sich die Farbe nicht sofort: einmal ab- und anmelden.
+- Einstellungen liegen in `%AppData%\GamingHub\settings.json`, Fehlerprotokoll in `fehler.log` daneben. Das Protokoll des Dienstes: `C:\Programme\GamingHub\dienst.log`.
+- **Der Dienst** läuft mit Systemrechten, kann aber nur Sensorwerte und FPS liefern – er nimmt keine Befehle an und liegt in einem Ordner, den nur Eltern ändern können. Solange der Hub geschlossen ist, misst er nichts.
+
+## Für Entwickler
+
+- C# / WPF, .NET 8, `src/GamingHub`
+- Bauen (auch auf dem Mac): `dotnet publish src/GamingHub -c Release -o publish`
+- Logik-Tests (laufen überall): `dotnet run --project tests/CoreTests`
+- Bibliotheken: LibreHardwareMonitorLib 0.9.6 (MPL 2.0), PresentMon 2.6.1 (MIT, Intel)

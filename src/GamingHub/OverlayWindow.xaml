@@ -1,0 +1,32 @@
+<Window x:Class="GamingHub.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Gaming Hub Overlay" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight" Focusable="False"
+        Foreground="White" FontFamily="{StaticResource NumberFont}">
+    <Border x:Name="Frame" CornerRadius="8" Background="#B305070D" BorderThickness="1" BorderBrush="{DynamicResource AccentBrush}" Padding="10,6">
+        <StackPanel Orientation="Horizontal" TextElement.FontFamily="{StaticResource NumberFont}">
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="FPS" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="OFps" Text="–" FontSize="22" FontWeight="SemiBold" Foreground="White" FontFamily="{StaticResource NumberFont}"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="1% LOW" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="OLow" Text="–" FontSize="16" Foreground="White" Margin="0,4,0,0" FontFamily="{StaticResource NumberFont}"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="PING" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="OPing" Text="–" FontSize="16" Foreground="White" Margin="0,4,0,0" FontFamily="{StaticResource NumberFont}"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="CPU" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="OCpu" Text="–" FontSize="16" Foreground="White" Margin="0,4,0,0" FontFamily="{StaticResource NumberFont}"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="GPU" FontSize="10" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="OGpu" Text="–" FontSize="16" Foreground="White" Margin="0,4,0,0" FontFamily="{StaticResource NumberFont}"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

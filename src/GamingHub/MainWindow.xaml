@@ -1,0 +1,341 @@
+<Window x:Class="GamingHub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:GamingHub.Controls"
+        Title="Gaming Hub" Width="1040" Height="780" MinWidth="940" MinHeight="700"
+        WindowStyle="SingleBorderWindow" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}" Icon="Assets/GamingHub.ico"
+        Foreground="{StaticResource TextBrush}" FontFamily="{StaticResource UiFont}" FontSize="13">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Border x:Name="RgbFrame" BorderThickness="2">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ================= Titelleiste ================= -->
+            <Grid Grid.Row="0" Background="#070A12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                    <TextBlock x:Name="LogoText" Text="GAMING HUB" FontFamily="{StaticResource NumberFont}" FontSize="20"
+                               FontWeight="Bold" VerticalAlignment="Center"/>
+                    <RadioButton x:Name="NavDashboard" Content="Dashboard" Style="{StaticResource NavButton}" IsChecked="True"
+                                 Margin="28,0,0,0" VerticalAlignment="Center" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavSettings" Content="Einstellungen" Style="{StaticResource NavButton}"
+                                 VerticalAlignment="Center" Checked="Nav_Checked"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource ChromeButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimieren"/>
+                    <Button x:Name="MaxButton" Style="{StaticResource ChromeButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximieren"/>
+                    <Button Style="{StaticResource ChromeButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Schließen"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ================= DASHBOARD ================= -->
+            <Grid x:Name="DashboardPage" Grid.Row="1" Margin="12,8,12,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Warnungen (Temperatur, Hz, Treiber …) -->
+                <ItemsControl x:Name="WarningList" Grid.Row="0" Margin="6,0,6,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="8" Padding="12,8" Margin="0,3" Background="{Binding Background}"
+                                    BorderBrush="{Binding Border}" BorderThickness="1">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{Binding ActionText}" Visibility="{Binding ActionVisibility}"
+                                            Style="{StaticResource GhostButton}" Padding="10,4" Margin="8,0,0,0" Click="WarningAction_Click"/>
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Zeile 1: CPU / GPU / RAM -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="5*"/>
+                        <ColumnDefinition Width="5*"/>
+                        <ColumnDefinition Width="3*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource Card}" Grid.Column="0">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="CPU" Style="{StaticResource CardTitle}"/>
+                                <TextBlock x:Name="CpuName" Text="–" Style="{StaticResource Caption}" Margin="10,2,0,0"
+                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <UniformGrid Columns="2" Margin="0,10,0,4" Height="140">
+                                <c:Gauge x:Name="CpuLoadGauge" Caption="AUSLASTUNG" Unit="%" WarnAt="85" AlarmAt="97"/>
+                                <c:Gauge x:Name="CpuTempGauge" Caption="TEMPERATUR" Unit="°C" Maximum="105" WarnAt="80" AlarmAt="90"/>
+                            </UniformGrid>
+                            <TextBlock x:Name="CpuDetail" Text=" " Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Grid.Column="1">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="GPU" Style="{StaticResource CardTitle}"/>
+                                <TextBlock x:Name="GpuName" Text="–" Style="{StaticResource Caption}" Margin="10,2,0,0"
+                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <UniformGrid Columns="2" Margin="0,10,0,4" Height="140">
+                                <c:Gauge x:Name="GpuLoadGauge" Caption="AUSLASTUNG" Unit="%"/>
+                                <c:Gauge x:Name="GpuTempGauge" Caption="TEMPERATUR" Unit="°C" Maximum="100" WarnAt="78" AlarmAt="85"/>
+                            </UniformGrid>
+                            <TextBlock x:Name="GpuDetail" Text=" " Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Grid.Column="2">
+                        <StackPanel>
+                            <TextBlock Text="RAM" Style="{StaticResource CardTitle}"/>
+                            <c:Gauge x:Name="RamGauge" Caption="BELEGT" Unit="%" WarnAt="85" AlarmAt="95" Height="140" Margin="0,10,0,4"/>
+                            <TextBlock x:Name="RamDetail" Text=" " Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Zeile 2: Spiel/FPS und Netzwerk -->
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*"/>
+                        <ColumnDefinition Width="2*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource Card}" Grid.Column="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel>
+                                <Button x:Name="PickGameButton" DockPanel.Dock="Right" Content="Spiel wählen ▾" Style="{StaticResource GhostButton}"
+                                        Padding="10,4" Margin="0" Click="PickGame_Click"/>
+                                <TextBlock Text="SPIEL" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="GameName" Text="Kein Spiel erkannt" Margin="12,0,0,0" FontSize="15" FontWeight="SemiBold"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="FPS" Style="{StaticResource Caption}"/>
+                                    <TextBlock x:Name="FpsText" Text="–" Style="{StaticResource BigNumber}" FontSize="56"/>
+                                </StackPanel>
+                                <StackPanel Margin="36,0,0,0">
+                                    <TextBlock Text="1 % LOW" Style="{StaticResource Caption}" ToolTip="Die langsamsten 1 % der Bilder – zeigt Ruckler"/>
+                                    <TextBlock x:Name="LowText" Text="–" Style="{StaticResource BigNumber}" FontSize="30" Margin="0,8,0,0"/>
+                                </StackPanel>
+                                <StackPanel Margin="36,0,0,0">
+                                    <TextBlock Text="FRAMETIME" Style="{StaticResource Caption}"/>
+                                    <TextBlock x:Name="FrameTimeText" Text="–" Style="{StaticResource BigNumber}" FontSize="30" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Border Grid.Row="2" Margin="0,10,0,0" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                                <Grid>
+                                    <c:Sparkline x:Name="FrameGraph" MinHeight="70"/>
+                                    <TextBlock x:Name="FpsHint" Text="" Style="{StaticResource Caption}" VerticalAlignment="Bottom" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Grid.Column="1">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="NETZWERK" Style="{StaticResource CardTitle}"/>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="PING" Style="{StaticResource Caption}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="PingText" Text="–" Style="{StaticResource BigNumber}" FontSize="56"/>
+                                        <TextBlock Text="ms" Style="{StaticResource Caption}" FontSize="16" VerticalAlignment="Bottom" Margin="4,0,0,12"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border x:Name="PingQualityBadge" CornerRadius="10" Padding="10,3" Margin="18,26,0,0" VerticalAlignment="Top" Background="#1A2236">
+                                    <TextBlock x:Name="PingQuality" Text="–" FontWeight="SemiBold" FontSize="12"/>
+                                </Border>
+                            </StackPanel>
+                            <UniformGrid Grid.Row="2" Columns="2" Margin="0,4,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="JITTER" Style="{StaticResource Caption}" ToolTip="Wie stark der Ping schwankt – hoch = unruhiges Spielgefühl"/>
+                                    <TextBlock x:Name="JitterText" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="PAKETVERLUST" Style="{StaticResource Caption}" ToolTip="Verlorene Datenpakete – führt zu Lags und Teleportieren"/>
+                                    <TextBlock x:Name="LossText" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock x:Name="PingTarget" Grid.Row="3" Text="–" Style="{StaticResource Caption}" VerticalAlignment="Bottom" TextWrapping="Wrap"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Zeile 3: Optimize -->
+                <Border Grid.Row="3" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Button x:Name="OptimizeButton" DockPanel.Dock="Left" Style="{StaticResource GlowButton}" Click="Optimize_Click"
+                                ToolTip="Hintergrund-Apps schließen, Spiel priorisieren, Höchstleistung an">
+                            <TextBlock Text="⚡  OPTIMIZE" Foreground="White" FontFamily="{StaticResource NumberFont}" FontSize="18" FontWeight="Bold"/>
+                        </Button>
+                        <Button x:Name="RestoreButton" DockPanel.Dock="Left" Content="Zurücksetzen" Style="{StaticResource GhostButton}"
+                                Margin="12,0,0,0" Click="Restore_Click" IsEnabled="False"/>
+                        <Button x:Name="OverlayButton" DockPanel.Dock="Right" Content="Overlay: aus" Style="{StaticResource GhostButton}"
+                                Click="OverlayToggle_Click" ToolTip="Ein-/Ausblenden auch mit Strg + Umschalt + O"/>
+                        <TextBlock x:Name="OptimizeLog" Margin="18,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Style="{StaticResource Caption}" FontSize="12"
+                                   Text="Optimize schließt die in den Einstellungen ausgewählten Hintergrund-Apps und gibt dem Spiel Vorrang."/>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- ================= EINSTELLUNGEN ================= -->
+            <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="12,8,12,12">
+                <StackPanel>
+                    <!-- Farbe -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="FARBE &amp; LOOK" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="Diese Farbe nutzt der Hub. Mit dem Button unten kommt sie auch auf die Windows-Taskleiste."
+                                       Style="{StaticResource Caption}" Margin="0,4,0,10"/>
+                            <WrapPanel x:Name="SwatchPanel"/>
+                            <DockPanel Margin="0,12,0,0">
+                                <Border x:Name="ColorPreview" DockPanel.Dock="Left" Width="44" Height="28" CornerRadius="6" Margin="0,0,12,0"/>
+                                <TextBlock x:Name="ColorHex" DockPanel.Dock="Right" Text="#1E90FF" FontFamily="Consolas" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <Slider x:Name="HueSlider" Minimum="0" Maximum="360" VerticalAlignment="Center" ValueChanged="HueSlider_ValueChanged"
+                                        ToolTip="Farbton frei wählen"/>
+                            </DockPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="🎨  Auf Taskleiste anwenden" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="ApplyTaskbar_Click"/>
+                                <Button x:Name="RestartTaskbarButton" Content="🔄  Taskleiste neu laden" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                        Click="RestartTaskbar_Click" ToolTip="Startet die Taskleiste neu, damit Windows die Farbe übernimmt. Offene Explorer-Ordner werden dabei geschlossen."/>
+                                <Button Content="Windows-Farben" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="OpenColorSettings_Click"
+                                        ToolTip="Öffnet Einstellungen › Personalisierung › Farben"/>
+                                <CheckBox x:Name="RgbCheck" Content="RGB-Effekt (Regenbogen-Rahmen)" VerticalAlignment="Center" Margin="12,0,0,0"
+                                          Checked="RgbCheck_Changed" Unchecked="RgbCheck_Changed"/>
+                            </StackPanel>
+                            <TextBlock Text="Hinweis: Die Taskleiste kann die Farbe nur im dunklen Windows-Modus zeigen – der wird dabei eingeschaltet."
+                                       Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TaskbarResult" Text="" Margin="0,4,0,0" Foreground="{StaticResource OkBrush}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="ActivationHint" Text="" Margin="0,4,0,0" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Optimize-Liste -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="OPTIMIZE – DIESE PROGRAMME SCHLIESSEN" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="Nur angehakte Programme werden beendet. Windows-Systemprozesse, Virenschutz und Anti-Cheat sind immer geschützt. Laufende Programme sind grün markiert."
+                                       Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                            <ItemsControl x:Name="KillListControl">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Checked="KillItem_Changed" Unchecked="KillItem_Changed">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Label}"/>
+                                                <TextBlock Text="  ● läuft" Foreground="{StaticResource OkBrush}" FontSize="11"
+                                                           VerticalAlignment="Center" Visibility="{Binding RunningVisibility}"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="AddProcessButton" Content="+ Laufendes Programm hinzufügen" Style="{StaticResource GhostButton}"
+                                        Margin="0" Click="AddProcess_Click"/>
+                                <Button Content="Liste aktualisieren" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="RefreshKillList_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <UniformGrid Columns="2">
+                        <!-- Overlay -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="OVERLAY IM SPIEL" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="Kleine Anzeige mit FPS, Ping und Temperaturen über dem Spiel. Klicks gehen durch. Funktioniert im Fenster- und randlosen Vollbildmodus (nicht im exklusiven Vollbild)."
+                                           Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <CheckBox x:Name="OverlayCheck" Content="Overlay anzeigen (Strg + Umschalt + O)" Checked="OverlayCheck_Changed" Unchecked="OverlayCheck_Changed"/>
+                                <TextBlock Text="Position" Style="{StaticResource Caption}" Margin="0,10,0,6"/>
+                                <WrapPanel>
+                                    <RadioButton x:Name="Corner0" Content="Oben links" Style="{StaticResource Chip}" GroupName="Corner" Checked="Corner_Checked" Tag="0"/>
+                                    <RadioButton x:Name="Corner1" Content="Oben rechts" Style="{StaticResource Chip}" GroupName="Corner" Checked="Corner_Checked" Tag="1"/>
+                                    <RadioButton x:Name="Corner2" Content="Unten links" Style="{StaticResource Chip}" GroupName="Corner" Checked="Corner_Checked" Tag="2" Margin="0,6,8,0"/>
+                                    <RadioButton x:Name="Corner3" Content="Unten rechts" Style="{StaticResource Chip}" GroupName="Corner" Checked="Corner_Checked" Tag="3" Margin="0,6,8,0"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Alarm -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="TEMPERATUR-ALARM" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="Ab diesen Werten gibt es eine Warnung mit Ton." Style="{StaticResource Caption}" Margin="0,4,0,10"/>
+                                <DockPanel>
+                                    <TextBlock x:Name="CpuLimitText" DockPanel.Dock="Right" Width="50" TextAlignment="Right" Text="90 °C"/>
+                                    <TextBlock Text="CPU" Width="40"/>
+                                    <Slider x:Name="CpuLimitSlider" Minimum="60" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Limit_Changed"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,10,0,0">
+                                    <TextBlock x:Name="GpuLimitText" DockPanel.Dock="Right" Width="50" TextAlignment="Right" Text="85 °C"/>
+                                    <TextBlock Text="GPU" Width="40"/>
+                                    <Slider x:Name="GpuLimitSlider" Minimum="60" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Limit_Changed"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Ping -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="PING-REFERENZ" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="Antwortet der Spielserver nicht auf Ping, wird dieser Server gemessen."
+                                           Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Übernehmen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="PingHost_Click"/>
+                                    <TextBox x:Name="PingHostBox" Text="1.1.1.1"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- System -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="SYSTEM" Style="{StaticResource CardTitle}"/>
+                                <TextBlock x:Name="SystemInfo" Text="" Margin="0,6,0,0" TextWrapping="Wrap" LineHeight="20"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="Anzeige-Einstellungen" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="OpenDisplaySettings_Click"/>
+                                    <Button Content="Grafik-Einstellungen" Style="{StaticResource GhostButton}" Click="OpenGraphicsSettings_Click"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <Button Content="Dienst (neu) einrichten" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="InstallService_Click"
+                                            ToolTip="Einmalig mit Eltern-Passwort: danach CPU-Temperatur und FPS ohne Admin"/>
+                                    <Button Content="Dienst entfernen" Style="{StaticResource GhostButton}" Click="UninstallService_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,8 @@
+<Project>
+  <!-- Build-Hilfsdateien (bin/obj) außerhalb von iCloud ablegen, damit nur Quellcode und Release-ZIP synchronisiert werden -->
+  <PropertyGroup>
+    <GamingHubBuildRoot>$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/Library/Caches/GamingHub-build/$(MSBuildProjectName)/</GamingHubBuildRoot>
+    <BaseIntermediateOutputPath>$(GamingHubBuildRoot)obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(GamingHubBuildRoot)bin/</BaseOutputPath>
+  </PropertyGroup>
+</Project>
