@@ -17,6 +17,8 @@ public sealed class ServiceClient : IDisposable
     private volatile HardwareSnapshot? _hw;
     private volatile FpsReply? _fps;
     private volatile bool _connected;
+    private volatile NetReply? _net;
+    private volatile bool _netUnsupported;
 
     public bool Connected => _connected;
 
@@ -26,6 +28,17 @@ public sealed class ServiceClient : IDisposable
     public FpsReply? Frames => _connected ? _fps : null;
 
     public void Track(int? pid) => _pid = pid ?? 0;
+
+    /// <summary>Nur wenn true, fragt der Hub den Dienst nach dem Datenverkehr der Programme.</summary>
+    public bool WantNet
+    {
+        get => _wantNet;
+        set { _wantNet = value; if (!value) _net = null; }
+    }
+    private volatile bool _wantNet;
+    public NetReply? Net => _connected ? _net : null;
+    /// <summary>Alter Dienst (vor 1.3) kennt "net" noch nicht.</summary>
+    public bool NetUnsupported => _netUnsupported;
 
     public void Start() => Task.Run(Loop);
 
@@ -45,6 +58,7 @@ public sealed class ServiceClient : IDisposable
                 var hello = await reader.ReadLineAsync(_cts.Token);
                 if (hello == null || !hello.StartsWith("ok ")) throw new IOException("Falscher Dienst");
                 _connected = true;
+                _netUnsupported = false; // nach Dienst-Update neu probieren
                 LastError = null;
 
                 while (!_cts.IsCancellationRequested && pipe.IsConnected)
@@ -60,6 +74,15 @@ public sealed class ServiceClient : IDisposable
 
                     _hw = JsonSerializer.Deserialize<HardwareSnapshot>(hwLine, ServiceInfo.Json);
                     _fps = JsonSerializer.Deserialize<FpsReply>(fpsLine, ServiceInfo.Json);
+
+                    if (WantNet && !_netUnsupported)
+                    {
+                        await writer.WriteLineAsync("net".AsMemory(), timeout.Token);
+                        var netLine = await reader.ReadLineAsync(timeout.Token);
+                        if (netLine == null) break;
+                        if (netLine == "error") _netUnsupported = true;
+                        else _net = JsonSerializer.Deserialize<NetReply>(netLine, ServiceInfo.Json);
+                    }
                     await Task.Delay(1000, _cts.Token);
                 }
             }

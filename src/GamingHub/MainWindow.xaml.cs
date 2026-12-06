@@ -100,6 +100,7 @@ public partial class MainWindow : Window
         _client.Start();
         _ping.FallbackHost = _settings.PingFallbackHost;
         _ping.Start();
+        InitNetwork();
         _displays = SafeScanDisplays();
         UpdateSystemInfo();
 
@@ -203,6 +204,8 @@ public partial class MainWindow : Window
         PingText.Foreground = p.AvgMs is double a2 && a2 >= 100 ? qBrush : Brushes.White;
         PingTarget.Text = "Gemessen: " + _ping.TargetText +
                           (_ping.UsingGameServer ? "" : game != null ? "\nDer Spielserver antwortet nicht auf Ping – das ist bei vielen Spielen normal." : "");
+        try { UpdateNetwork(p); }
+        catch (Exception ex) { LogNetError(ex); }
 
         // --- Alarm, Hinweise, Overlay ---
         if (_tick % 30 == 0) _displays = SafeScanDisplays();
@@ -878,11 +881,14 @@ public partial class MainWindow : Window
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (DashboardPage == null || SettingsPage == null) return; // während InitializeComponent
+        if (DashboardPage == null || SettingsPage == null || NetworkPage == null) return; // während InitializeComponent
         bool dash = NavDashboard.IsChecked == true;
+        bool net = NavNetwork.IsChecked == true;
         DashboardPage.Visibility = dash ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPage.Visibility = dash ? Visibility.Collapsed : Visibility.Visible;
-        if (!dash)
+        NetworkPage.Visibility = net ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPage.Visibility = !dash && !net ? Visibility.Visible : Visibility.Collapsed;
+        if (net) UpdateNetwork(_ping.Snapshot());
+        if (!dash && !net)
         {
             RefreshKillList();
             UpdateSystemInfo();
@@ -904,6 +910,7 @@ public partial class MainWindow : Window
         _fps.Dispose();
         _client.Dispose();
         _ping.Dispose();
+        DisposeNetwork();
         _hw.Dispose();
     }
 }

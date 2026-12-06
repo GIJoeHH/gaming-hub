@@ -24,6 +24,9 @@ public sealed class PingService : IDisposable
 
     public PingSnapshot Snapshot() => _stats.Snapshot();
 
+    /// <summary>Letzte 120 Messungen (1 pro Sekunde) für das Diagramm auf der Netzwerk-Seite.</summary>
+    public RollingSeries History { get; } = new(120);
+
     public void SetGame(int? pid)
     {
         _gamePid = pid ?? 0;
@@ -58,16 +61,18 @@ public sealed class PingService : IDisposable
                         if (reply.Status == IPStatus.Success) rtt = reply.RoundtripTime;
                     }
                     _stats.Add(rtt);
+                    History.Add(rtt);
 
                     // Spielserver antwortet nicht auf Ping -> sperren und Referenz nutzen
                     if (UsingGameServer && _stats.ConsecutiveLosses >= 4 && _target != null)
                     {
                         _blocked.Add(_target.ToString());
+                        History.MarkTrailingLossAsGap(4);
                         _target = null;
                         _stats.Clear();
                     }
                 }
-                catch { _stats.Add(null); }
+                catch { _stats.Add(null); History.Add(null); }
 
                 try { await Task.Delay(1000, _cts.Token); } catch (TaskCanceledException) { break; }
             }

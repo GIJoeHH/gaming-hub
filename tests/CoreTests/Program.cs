@@ -87,5 +87,37 @@ Check("svchost geschützt", GameRules.IsProtected("svchost.exe"));
 Check("Anti-Cheat geschützt", GameRules.IsProtected("vgc"));
 Check("OneDrive nicht geschützt", !GameRules.IsProtected("OneDrive"));
 
+// --- NetDiagnosis ---
+PingSnapshot P(double? avg, double jit = 0, double loss = 0) => new(avg, jit, loss, avg);
+Check("Router LAN gut", NetDiagnosis.RateRouter(P(1), false) == NetLevel.Good);
+Check("Router LAN 12 ms schlecht", NetDiagnosis.RateRouter(P(12), false) == NetLevel.Bad);
+Check("Router WLAN 12 ms nur Warnung", NetDiagnosis.RateRouter(P(12), true) == NetLevel.Warn);
+Check("Router viel Verlust schlecht", NetDiagnosis.RateRouter(P(2, 0, 12), true) == NetLevel.Bad);
+Check("Router 1 von 30 verloren ok", NetDiagnosis.RateRouter(P(2, 0, 100.0 / 30), true) == NetLevel.Good);
+Check("Internet 1 von 30 verloren nur Warnung", NetDiagnosis.RateInternet(P(30, 0, 100.0 / 30)) == NetLevel.Warn);
+Check("Zu wenige Messungen unbekannt", NetDiagnosis.RateInternet(new PingSnapshot(30, 0, 25, 30, 4)) == NetLevel.Unknown);
+Check("Router ohne Antwort unbekannt", NetDiagnosis.RateRouter(P(null), true) == NetLevel.Unknown);
+Check("Internet 30 ms gut", NetDiagnosis.RateInternet(P(30)) == NetLevel.Good);
+Check("Internet 90 ms Warnung", NetDiagnosis.RateInternet(P(90)) == NetLevel.Warn);
+Check("Internet tot schlecht", NetDiagnosis.RateInternet(P(null, 0, 100)) == NetLevel.Bad);
+Check("Diagnose Heimnetz", NetDiagnosis.Evaluate(P(40, 20), P(80, 25), true).Title == "Problem im Heimnetz");
+Check("Diagnose außerhalb", NetDiagnosis.Evaluate(P(2), P(150), true).Title == "Problem außerhalb des Heimnetzes");
+Check("Diagnose alles gut", NetDiagnosis.Evaluate(P(2), P(25), false).Level == NetLevel.Good);
+Check("Diagnose Router stumm", NetDiagnosis.Evaluate(P(null), P(25), false).Title == "Internet gut");
+Check("Diagnose läuft", NetDiagnosis.Evaluate(PingSnapshot.Empty, PingSnapshot.Empty, false).Level == NetLevel.Unknown);
+Check("Download-Hinweis", NetDiagnosis.Evaluate(P(2), P(90), false, 55).Detail.Contains("55 Mbit/s"));
+
+// --- RollingSeries ---
+var rs = new RollingSeries(3);
+rs.Add(1); rs.Add(null); rs.Add(3); rs.Add(4);
+var ra = rs.ToArray();
+Check("Verlauf begrenzt", ra.Length == 3 && ra[0] == null && ra[2] == 4);
+rs.Add(null); rs.Add(null);
+rs.MarkTrailingLossAsGap(4);
+ra = rs.ToArray();
+Check("Lücke statt Verlust", ra[0] == 4 && double.IsNaN(ra[1]!.Value) && double.IsNaN(ra[2]!.Value));
+rs.Clear();
+Check("Verlauf leer", rs.ToArray().Length == 0);
+
 Console.WriteLine($"{passed} Tests ok, {failed} fehlgeschlagen");
 return failed == 0 ? 0 : 1;

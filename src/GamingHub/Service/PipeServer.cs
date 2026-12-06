@@ -8,10 +8,11 @@ using GamingHub.Services;
 namespace GamingHub.Service;
 
 /// <summary>
-/// Läuft im Dienst (Systemkonto). Beantwortet über eine lokale Named Pipe genau drei Fragen:
+/// Läuft im Dienst (Systemkonto). Beantwortet über eine lokale Named Pipe genau vier Fragen:
 ///   "hello"      -> Protokollversion
 ///   "hw"         -> Sensorwerte (JSON)
 ///   "fps &lt;pid&gt;" -> Frame-Werte für diesen Prozess (JSON), 0 = Messung beenden
+///   "net"        -> Datenverkehr der Programme (JSON), nur solange gefragt wird
 /// Mehr kann man den Dienst nicht fragen – er führt keine Befehle aus und startet nichts außer PresentMon.
 /// </summary>
 internal sealed class PipeServer : IDisposable
@@ -19,7 +20,9 @@ internal sealed class PipeServer : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly HardwareService _hw = new();
     private readonly FpsService _fps = new("GamingHubSvc");
+    private readonly NetUsageMonitor _net = new();
     private long _lastRequestTicks = DateTime.UtcNow.Ticks;
+    private long _lastNetTicks;
     private int _trackedPid;   // was PresentMon gerade misst
     private int _wantedPid;    // was der Hub zuletzt wollte
 
@@ -33,6 +36,7 @@ internal sealed class PipeServer : IDisposable
 
         for (int i = 0; i < 3; i++) Task.Run(AcceptLoop);
         Task.Run(TrackLoop);
+        Task.Run(NetLoop);
     }
 
     private static PipeSecurity Security()
@@ -103,7 +107,28 @@ internal sealed class PipeServer : IDisposable
             var snap = _fps.Snapshot();
             return JsonSerializer.Serialize(new FpsReply(snap.Fps, snap.OnePercentLow, snap.AvgFrameMs, snap.History, _fps.Error), ServiceInfo.Json);
         }
+        if (cmd == "net")
+        {
+            Interlocked.Exchange(ref _lastNetTicks, DateTime.UtcNow.Ticks);
+            return JsonSerializer.Serialize(_net.Current, ServiceInfo.Json);
+        }
         return "error";
+    }
+
+    /// <summary>Datenverkehr messen – nur solange der Hub die Netzwerk-Seite offen hat.</summary>
+    private async Task NetLoop()
+    {
+        while (!_cts.IsCancellationRequested)
+        {
+            try { await Task.Delay(1000, _cts.Token); } catch (OperationCanceledException) { break; }
+            if (DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastNetTicks) > TimeSpan.FromSeconds(5).Ticks)
+            {
+                _net.Reset();
+                continue;
+            }
+            try { _net.Sample(); }
+            catch (Exception ex) { Log("Netz: " + ex.Message); }
+        }
     }
 
     /// <summary>

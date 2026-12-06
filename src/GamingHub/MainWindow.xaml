@@ -24,6 +24,8 @@
                                FontWeight="Bold" VerticalAlignment="Center"/>
                     <RadioButton x:Name="NavDashboard" Content="Dashboard" Style="{StaticResource NavButton}" IsChecked="True"
                                  Margin="28,0,0,0" VerticalAlignment="Center" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavNetwork" Content="Netzwerk" Style="{StaticResource NavButton}"
+                                 VerticalAlignment="Center" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavSettings" Content="Einstellungen" Style="{StaticResource NavButton}"
                                  VerticalAlignment="Center" Checked="Nav_Checked"/>
                 </StackPanel>
@@ -181,7 +183,11 @@
                                     <TextBlock x:Name="LossText" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
                                 </StackPanel>
                             </UniformGrid>
-                            <TextBlock x:Name="PingTarget" Grid.Row="3" Text="–" Style="{StaticResource Caption}" VerticalAlignment="Bottom" TextWrapping="Wrap"/>
+                            <StackPanel Grid.Row="3" VerticalAlignment="Bottom">
+                                <TextBlock x:Name="DashNetVerdict" Text="" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                           Cursor="Hand" MouseLeftButtonUp="DashNetVerdict_Click" ToolTip="Details auf der Netzwerk-Seite"/>
+                                <TextBlock x:Name="PingTarget" Text="–" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>
@@ -203,6 +209,145 @@
                     </DockPanel>
                 </Border>
             </Grid>
+
+            <!-- ================= NETZWERK ================= -->
+            <ScrollViewer x:Name="NetworkPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="12,8,12,12">
+                <StackPanel>
+                    <!-- Diagnose: Woher kommt der Lag? -->
+                    <Border x:Name="NetVerdictBox" Style="{StaticResource Card}" Background="#0E1A2E">
+                        <DockPanel>
+                            <Ellipse x:Name="NetVerdictDot" DockPanel.Dock="Left" Width="14" Height="14" Margin="0,4,14,0" VerticalAlignment="Top" Fill="{StaticResource MutedBrush}"/>
+                            <StackPanel>
+                                <TextBlock Text="WOHER KOMMT DER LAG?" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="NetVerdictTitle" Text="Messung läuft …" FontFamily="{StaticResource NumberFont}" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="NetVerdictDetail" Text="" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource MutedBrush}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <UniformGrid Columns="3">
+                        <!-- Router -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="HEIMNETZ (ROUTER)" Style="{StaticResource CardTitle}"
+                                           ToolTip="Ping vom PC zum Router. Ist der schon hoch, liegt der Lag am WLAN/Kabel zu Hause."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock x:Name="RouterPingText" Text="–" Style="{StaticResource BigNumber}"/>
+                                    <TextBlock Text="ms" Style="{StaticResource Caption}" FontSize="15" VerticalAlignment="Bottom" Margin="4,0,0,9"/>
+                                </StackPanel>
+                                <TextBlock x:Name="RouterDetail" Text="–" Style="{StaticResource Caption}" FontSize="12"/>
+                                <TextBlock x:Name="RouterAddress" Text="" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <!-- Internet -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="INTERNET" Style="{StaticResource CardTitle}"
+                                           ToolTip="Ping zum Spielserver oder – ohne Spiel – zum Referenz-Server."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock x:Name="NetPingText" Text="–" Style="{StaticResource BigNumber}"/>
+                                    <TextBlock Text="ms" Style="{StaticResource Caption}" FontSize="15" VerticalAlignment="Bottom" Margin="4,0,0,9"/>
+                                </StackPanel>
+                                <TextBlock x:Name="NetPingDetail" Text="–" Style="{StaticResource Caption}" FontSize="12"/>
+                                <TextBlock x:Name="NetPingTarget" Text="" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <!-- Verbindung -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="VERBINDUNG" Style="{StaticResource CardTitle}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock x:Name="ConnType" Text="–" Style="{StaticResource BigNumber}"/>
+                                    <TextBlock x:Name="ConnSignal" Text="" Style="{StaticResource Caption}" FontSize="15" VerticalAlignment="Bottom" Margin="8,0,0,9"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ConnDetail" Text="–" Style="{StaticResource Caption}" FontSize="12" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="ConnTraffic" Text="" Style="{StaticResource Caption}" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="ConnHint" Text="" Margin="0,6,0,0" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Verlauf -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Rectangle x:Name="LegendInternet" Width="14" Height="3" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Internet" Style="{StaticResource Caption}" Margin="6,0,14,0"/>
+                                    <Rectangle Width="14" Height="3" Fill="#B37CFF" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Router" Style="{StaticResource Caption}" Margin="6,0,14,0"/>
+                                    <Rectangle Width="3" Height="10" Fill="#FF4D5E" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Paket verloren" Style="{StaticResource Caption}" Margin="6,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock Text="PING-VERLAUF (2 MINUTEN)" Style="{StaticResource CardTitle}"/>
+                            </DockPanel>
+                            <c:NetGraph x:Name="NetGraphControl" Height="150" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- Datenverkehr pro Programm -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="WER BRAUCHT GERADE INTERNET?" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="Downloads und Updates im Hintergrund treiben den Ping hoch." Style="{StaticResource Caption}" Margin="0,4,0,8" TextWrapping="Wrap"/>
+                                <ItemsControl x:Name="AppTrafficList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                    <Border Height="4" CornerRadius="2" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left"
+                                                            Width="{Binding BarWidth}" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Rate}" FontFamily="Consolas" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="AppTrafficHint" Text="" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <!-- Speedtest -->
+                        <Border Grid.Column="1" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button x:Name="SpeedTestButton" DockPanel.Dock="Right" Content="▶  Speedtest starten" Style="{StaticResource GhostButton}"
+                                            Click="SpeedTest_Click" ToolTip="Dauert ca. 20 Sekunden und verbraucht etwa 100–500 MB Daten."/>
+                                    <TextBlock Text="SPEEDTEST" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <UniformGrid Columns="2" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="DOWNLOAD" Style="{StaticResource Caption}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="SpeedDown" Text="–" Style="{StaticResource BigNumber}" FontSize="32"/>
+                                            <TextBlock Text="Mbit/s" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="4,0,0,6"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="UPLOAD" Style="{StaticResource Caption}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="SpeedUp" Text="–" Style="{StaticResource BigNumber}" FontSize="32"/>
+                                            <TextBlock Text="Mbit/s" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="4,0,0,6"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </UniformGrid>
+                                <TextBlock x:Name="SpeedPing" Text="" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="SpeedStatus" Text="Misst über speed.cloudflare.com. Während des Tests lieber nicht spielen."
+                                           Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- ================= EINSTELLUNGEN ================= -->
             <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="12,8,12,12">

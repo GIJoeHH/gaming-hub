@@ -51,7 +51,7 @@ public sealed class PingStats
             if (_samples.Count == 0) return PingSnapshot.Empty;
             var ok = _samples.Where(s => s.HasValue).Select(s => s!.Value).ToList();
             double loss = 100.0 * (_samples.Count - ok.Count) / _samples.Count;
-            if (ok.Count == 0) return new PingSnapshot(null, 0, loss, null);
+            if (ok.Count == 0) return new PingSnapshot(null, 0, loss, null, _samples.Count);
 
             // Jitter = mittlere Abweichung aufeinanderfolgender Messungen (wie RFC 3550, vereinfacht)
             double jitter = 0;
@@ -62,12 +62,12 @@ public sealed class PingStats
                 jitter = sum / (ok.Count - 1);
             }
             var last = _samples.Last();
-            return new PingSnapshot(ok.Average(), jitter, loss, last);
+            return new PingSnapshot(ok.Average(), jitter, loss, last, _samples.Count);
         }
     }
 }
 
-public sealed record PingSnapshot(double? AvgMs, double JitterMs, double LossPercent, double? LastMs)
+public sealed record PingSnapshot(double? AvgMs, double JitterMs, double LossPercent, double? LastMs, int Count = 0)
 {
     public static readonly PingSnapshot Empty = new(null, 0, 0, null);
 }
