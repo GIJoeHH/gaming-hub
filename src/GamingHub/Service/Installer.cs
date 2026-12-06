@@ -42,20 +42,29 @@ internal static class Installer
 
     public static int Install()
     {
+        var sourceExe = Environment.ProcessPath;
+        if (sourceExe == null) return ExitFailed;
+        return InstallFrom(Path.GetDirectoryName(sourceExe)!);
+    }
+
+    /// <summary>Installiert bzw. aktualisiert aus einem Ordner, der GamingHub.exe und Tools\ enthält.</summary>
+    public static int InstallFrom(string sourceDir)
+    {
         try
         {
-            var sourceExe = Environment.ProcessPath ?? throw new InvalidOperationException("Programmpfad unbekannt");
-            var sourceDir = Path.GetDirectoryName(sourceExe)!;
+            var sourceExe = Path.Combine(sourceDir, "GamingHub.exe");
+            if (!File.Exists(sourceExe)) throw new FileNotFoundException("GamingHub.exe fehlt", sourceExe);
             var target = ServiceInfo.InstallDir;
 
             StopService();
+            TryDelete(Path.Combine(target, "GamingHub.old.exe")); // Rest vom letzten Update
 
             if (!string.Equals(Path.GetFullPath(sourceDir).TrimEnd('\\'), Path.GetFullPath(target).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
             {
                 Directory.CreateDirectory(Path.Combine(target, "Tools"));
-                CopyWithRetry(sourceExe, ServiceInfo.InstalledExe);
+                ReplaceFile(sourceExe, ServiceInfo.InstalledExe);
                 var pm = Path.Combine(sourceDir, "Tools", "PresentMon.exe");
-                if (File.Exists(pm)) CopyWithRetry(pm, Path.Combine(target, "Tools", "PresentMon.exe"));
+                if (File.Exists(pm)) ReplaceFile(pm, Path.Combine(target, "Tools", "PresentMon.exe"));
                 var readme = Path.Combine(sourceDir, "LIESMICH.txt");
                 if (File.Exists(readme)) File.Copy(readme, Path.Combine(target, "LIESMICH.txt"), true);
             }
@@ -120,13 +129,31 @@ internal static class Installer
         catch { return false; }
     }
 
-    private static void CopyWithRetry(string from, string to)
+    /// <summary>
+    /// Kopiert eine Datei. Ist das Ziel gesperrt, weil die .exe gerade läuft (z. B. der geöffnete Hub),
+    /// wird sie umbenannt – das erlaubt Windows auch bei laufenden Programmen – und die neue daneben gelegt.
+    /// </summary>
+    private static void ReplaceFile(string from, string to)
     {
         for (int i = 0; ; i++)
         {
             try { File.Copy(from, to, true); return; }
-            catch (IOException) when (i < 10) { Thread.Sleep(500); }
+            catch (IOException) when (i < 6) { Thread.Sleep(500); }
+            catch (IOException) when (File.Exists(to))
+            {
+                var old = Path.Combine(Path.GetDirectoryName(to)!, Path.GetFileNameWithoutExtension(to) + ".old" + Path.GetExtension(to));
+                TryDelete(old);
+                File.Move(to, old);
+                File.Copy(from, to, true);
+                return;
+            }
         }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch { /* noch in Benutzung – beim nächsten Mal */ }
     }
 
     private static IEnumerable<string> ShortcutPaths()

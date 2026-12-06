@@ -43,6 +43,13 @@ public partial class MainWindow : Window
     private readonly ServiceClient _client = new();     // Hintergrunddienst (CPU-Temperatur, FPS ohne Admin)
     private int? _localFpsPid = -1;
     private bool _serviceInstalled = Service.Installer.IsServiceInstalled();
+    private Service.ReleaseInfo? _release;
+    private string _updateState = "noch nicht geprüft";
+    private bool _updating;
+
+    private bool RunningFromInstallDir => string.Equals(
+        Path.GetFullPath(AppContext.BaseDirectory).TrimEnd('\\'),
+        Path.GetFullPath(Service.ServiceInfo.InstallDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
     private readonly PingService _ping = new();
     private readonly Optimizer _optimizer = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -199,6 +206,7 @@ public partial class MainWindow : Window
 
         // --- Alarm, Hinweise, Overlay ---
         if (_tick % 30 == 0) _displays = SafeScanDisplays();
+        if (_tick == 8 || _tick % 21600 == 0) CheckForUpdate(); // kurz nach dem Start, dann alle 6 Stunden
         if (_tick % 3 == 0 && SettingsPage.Visibility == Visibility.Visible) UpdateSystemInfo();
         CheckAlarm(hw);
         UpdateWarnings(hw);
@@ -311,6 +319,20 @@ public partial class MainWindow : Window
                 Action = InstallService
             });
 
+        if (_release != null && Service.Updater.IsNewer(_release) && !_updating)
+        {
+            bool canInstall = RunningFromInstallDir && _serviceInstalled;
+            list.Add(new WarningItem
+            {
+                Key = "update" + _release.Tag,
+                Text = $"⬆ Neue Version {_release.Version} ist da (installiert: {Service.Updater.CurrentVersion})." +
+                       (canInstall ? " Einmal Eltern-Passwort, dann startet der Hub neu." : " Herunterladen, entpacken und „Dienst (neu) einrichten“."),
+                Background = infoBg, Border = OkBrush,
+                ActionText = canInstall ? "Update installieren" : "Herunterladen",
+                Action = canInstall ? InstallUpdate : () => OpenUrl(Service.Updater.LatestDownloadUrl)
+            });
+        }
+
         if (!_hotkeyOk)
             list.Add(new WarningItem { Key = "hotkey", Text = "ℹ Strg + Umschalt + O ist schon von einem anderen Programm belegt – Overlay dann über den Button schalten.", Background = infoBg, Border = (Brush)FindResource("AccentBrush"), ActionText = "OK", Action = () => _dismissed.Add("hotkey") });
 
@@ -348,6 +370,7 @@ public partial class MainWindow : Window
         {
             $"Hintergrunddienst: {(_client.Connected ? "läuft ✔" : _serviceInstalled ? $"eingerichtet, antwortet nicht ✖ ({_client.LastError ?? "?"})" : "nicht eingerichtet")}",
             $"Programmordner: {AppContext.BaseDirectory.TrimEnd('\\')}",
+            $"Updates: {_updateState}",
             $"CPU-Sensoren{(_client.Connected ? " (Dienst)" : "")}: {(_client.Hardware?.CpuDiag ?? _hw.Current.CpuDiag ?? "–")}",
             $"PawnIO-Treiber (CPU-Temperatur): {(HardwareService.IsPawnIoInstalled() ? "installiert ✔" : "fehlt")}",
             $"FPS-Messung (PresentMon): {(FpsService.ToolAvailable ? "bereit ✔" : "fehlt ✖")}"
@@ -408,6 +431,56 @@ public partial class MainWindow : Window
     }
 
     private void InstallService_Click(object sender, RoutedEventArgs e) => InstallService();
+
+    // ===================== Updates =====================
+
+    private async void CheckForUpdate()
+    {
+        try
+        {
+            _release = await Service.Updater.CheckAsync();
+            _updateState = _release == null ? "keine Version gefunden"
+                : Service.Updater.IsNewer(_release) ? $"Version {_release.Version} verfügbar"
+                : $"aktuell ✔ ({Service.Updater.CurrentVersion})";
+        }
+        catch (Exception ex)
+        {
+            _updateState = "Prüfung fehlgeschlagen (" + ex.GetType().Name + ")";
+        }
+        _warningSignature = ""; // Hinweise neu aufbauen
+        UpdateSystemInfo();
+    }
+
+    private void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        _updateState = "wird geprüft …";
+        UpdateSystemInfo();
+        CheckForUpdate();
+    }
+
+    private async void InstallUpdate()
+    {
+        if (_release == null || _updating) return;
+        if (MessageBox.Show(this,
+                $"Gaming Hub {_release.Version} jetzt installieren?\n\nWindows fragt nach dem Eltern-Passwort. " +
+                "Der Download (ca. 60 MB) dauert je nach Internet bis zu einer Minute. Danach startet der Hub neu.",
+                "Update", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        _updating = true;
+        _warningSignature = "";
+        OptimizeLog.Text = "⬇ Update wird geladen und installiert … bitte warten.";
+        // Immer die installierte (nur von Admins änderbare) .exe mit Admin-Rechten starten – nie eine Kopie aus Temp
+        int code = await RunElevated(Service.ServiceInfo.InstalledExe, "--update");
+        _updating = false;
+        if (code != 0)
+        {
+            OptimizeLog.Text = code == -1 ? "Update abgebrochen." : "Update fehlgeschlagen – Details in C:\\Programme\\GamingHub\\dienst.log";
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo(Service.ServiceInfo.InstalledExe) { UseShellExecute = true }); }
+        catch { /* Verknüpfung nutzen */ }
+        Close();
+    }
 
     /// <summary>Startet diese .exe mit Admin-Abfrage. -1 = abgebrochen.</summary>
     private static async Task<int> RunElevated(string exe, string args)

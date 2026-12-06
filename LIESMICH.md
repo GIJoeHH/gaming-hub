@@ -1,4 +1,4 @@
-# Gaming Hub 1.1
+# Gaming Hub 1.2
 
 Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Schwarz/blau mit RGB.
 
@@ -15,7 +15,9 @@ Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Sch
    Der entpackte Ordner kann weg.
 5. Für die CPU-Temperatur einmalig den kostenlosen Treiber **PawnIO** installieren (Button im Hub, braucht ebenfalls das Eltern-Passwort).
 
-**Updates:** neue Version entpacken, starten, unter Einstellungen › System › **„Dienst (neu) einrichten“** – einmal Passwort, fertig.
+**Download (immer die neueste Version):** https://github.com/GIJoeHH/gaming-hub/releases/latest/download/GamingHub.zip
+
+**Updates:** Der Hub prüft selbst, ob es eine neue Version gibt, und zeigt dann oben **„Update installieren“** – einmal Eltern-Passwort, der Hub startet neu. (Von Version 1.1.x aus einmalig von Hand: neue ZIP laden, starten, Einstellungen › System › „Dienst (neu) einrichten“.)
 
 **Entfernen:** Einstellungen › System › „Dienst entfernen“.
 

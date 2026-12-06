@@ -329,7 +329,8 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                     <Button Content="Dienst (neu) einrichten" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="InstallService_Click"
                                             ToolTip="Einmalig mit Eltern-Passwort: danach CPU-Temperatur und FPS ohne Admin"/>
-                                    <Button Content="Dienst entfernen" Style="{StaticResource GhostButton}" Click="UninstallService_Click"/>
+                                    <Button Content="Dienst entfernen" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="UninstallService_Click"/>
+                                    <Button Content="Nach Updates suchen" Style="{StaticResource GhostButton}" Click="CheckUpdate_Click"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
