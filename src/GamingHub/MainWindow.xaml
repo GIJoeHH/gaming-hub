@@ -24,6 +24,8 @@
                                FontWeight="Bold" VerticalAlignment="Center"/>
                     <RadioButton x:Name="NavDashboard" Content="Dashboard" Style="{StaticResource NavButton}" IsChecked="True"
                                  Margin="28,0,0,0" VerticalAlignment="Center" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavGames" Content="Spiele" Style="{StaticResource NavButton}"
+                                 VerticalAlignment="Center" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavNetwork" Content="Netzwerk" Style="{StaticResource NavButton}"
                                  VerticalAlignment="Center" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavSettings" Content="Einstellungen" Style="{StaticResource NavButton}"
@@ -208,6 +210,130 @@
                                    Text="Optimize schließt die in den Einstellungen ausgewählten Hintergrund-Apps und gibt dem Spiel Vorrang."/>
                     </DockPanel>
                 </Border>
+            </Grid>
+
+            <!-- ================= SPIELE ================= -->
+            <Grid x:Name="GamesPage" Grid.Row="1" Visibility="Collapsed" Margin="12,8,12,12">
+                <Grid.Resources>
+                    <Style x:Key="GameTileButton" TargetType="Button">
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Margin" Value="8"/>
+                        <Setter Property="Focusable" Value="False"/>
+                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <StackPanel Width="150" Background="Transparent">
+                                        <Grid Width="150" Height="225">
+                                            <Grid.Clip>
+                                                <RectangleGeometry Rect="0,0,150,225" RadiusX="10" RadiusY="10"/>
+                                            </Grid.Clip>
+                                            <Border Background="{Binding TileBrush}"/>
+                                            <StackPanel VerticalAlignment="Center" Visibility="{Binding PlaceholderVisibility}" Margin="10,0">
+                                                <Image Source="{Binding Icon}" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" FontWeight="SemiBold"
+                                                           FontFamily="{StaticResource NumberFont}" FontSize="15" Margin="0,10,0,0" Foreground="White"/>
+                                            </StackPanel>
+                                            <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Padding="6,1" CornerRadius="6" Background="#B0000000">
+                                                <TextBlock Text="{Binding Source}" FontSize="10" Foreground="White"/>
+                                            </Border>
+                                            <TextBlock Text="★" FontSize="18" Foreground="#FFD54A" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0"
+                                                       Visibility="{Binding FavoriteVisibility}"/>
+                                            <Border x:Name="Hover" Background="#66000000" Opacity="0">
+                                                <Border Width="60" Height="60" CornerRadius="30" Background="{DynamicResource AccentBrush}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock Text="▶" FontSize="24" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,2"/>
+                                                </Border>
+                                            </Border>
+                                            <Border x:Name="Frame" CornerRadius="10" BorderThickness="2" BorderBrush="Transparent"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="2,6,2,0"/>
+                                        <TextBlock Text="{Binding PlayTimeText}" Style="{StaticResource Caption}" Margin="2,1,2,0"/>
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Hover" Property="Opacity" Value="1"/>
+                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Grid.Resources>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Spielzeit-Statistik -->
+                <Border Style="{StaticResource Card}">
+                    <UniformGrid Columns="4">
+                        <StackPanel>
+                            <TextBlock Text="HEUTE GESPIELT" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="StatToday" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="DIESE WOCHE" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="StatWeek" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="MEISTGESPIELT (WOCHE)" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="StatTop" Text="–" Style="{StaticResource BigNumber}" FontSize="20" TextTrimming="CharacterEllipsis" Margin="0,4,8,0"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="SPIELE" Style="{StaticResource Caption}"/>
+                            <TextBlock x:Name="StatCount" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
+                        </StackPanel>
+                    </UniformGrid>
+                </Border>
+
+                <!-- Werkzeugleiste -->
+                <DockPanel Grid.Row="1" Margin="6,4,6,4">
+                    <Button DockPanel.Dock="Right" Content="🔄  Neu einlesen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="RescanGames_Click"
+                            ToolTip="Steam, Epic, GOG, Riot und Ubisoft neu durchsuchen"/>
+                    <Button DockPanel.Dock="Right" Content="＋  Spiel hinzufügen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="AddGame_Click"
+                            ToolTip="Eine .exe-Datei auswählen (z. B. Minecraft-Launcher oder ein Spiel ohne Launcher)"/>
+                    <Grid DockPanel.Dock="Left" Width="220" Margin="0,0,14,0">
+                        <TextBox x:Name="GameSearch" TextChanged="GameSearch_TextChanged" VerticalContentAlignment="Center"/>
+                        <TextBlock x:Name="GameSearchHint" Text="🔍  Suchen …" Style="{StaticResource Caption}" IsHitTestVisible="False"
+                                   VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton x:Name="SortRecent" Content="Zuletzt gespielt" Style="{StaticResource Chip}" GroupName="GameSort" IsChecked="True" Checked="GameSort_Changed"/>
+                        <RadioButton x:Name="SortName" Content="A – Z" Style="{StaticResource Chip}" GroupName="GameSort" Checked="GameSort_Changed"/>
+                        <RadioButton x:Name="SortTime" Content="Meiste Spielzeit" Style="{StaticResource Chip}" GroupName="GameSort" Checked="GameSort_Changed"/>
+                        <CheckBox x:Name="FavOnly" Content="Nur Favoriten ★" Margin="8,0,0,0" VerticalAlignment="Center"
+                                  Checked="GameSort_Changed" Unchecked="GameSort_Changed"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Kacheln -->
+                <Grid Grid.Row="2">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="GameTiles">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource GameTileButton}" Click="GameTile_Click" MouseRightButtonUp="GameTile_RightClick"
+                                            ToolTip="{Binding ToolTip}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock x:Name="GamesEmpty" Text="Spiele werden gesucht …" Style="{StaticResource Caption}" FontSize="14"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460"/>
+                    <Border x:Name="GameToast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" Padding="16,8"
+                            CornerRadius="10" Background="#E00B1120" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Visibility="Collapsed">
+                        <TextBlock x:Name="GameToastText" Text="" TextWrapping="Wrap" MaxWidth="520"/>
+                    </Border>
+                </Grid>
             </Grid>
 
             <!-- ================= NETZWERK ================= -->

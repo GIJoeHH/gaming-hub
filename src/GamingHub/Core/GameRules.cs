@@ -32,7 +32,11 @@ public static class GameRules
         "searchhost", "textinputhost", "lockapp", "discord", "spotify", "steam", "steamwebhelper",
         "epicgameslauncher", "riotclientservices", "battle.net", "eadesktop", "obs64", "taskmgr",
         "systemsettings", "devenv", "code", "powerpnt", "winword", "excel", "teams", "ms-teams",
-        "presentmon", "dwm", "nvcontainer", "nvidia overlay", "gamebar", "xboxpcapp"
+        "presentmon", "dwm", "nvcontainer", "nvidia overlay", "gamebar", "xboxpcapp",
+        // Launcher sind keine Spiele
+        "riotclientux", "riotclientuxrender", "riot client", "upc", "ubisoftconnect", "ubisoftgamelauncher",
+        "ubisoftgamelauncher64", "uplaywebcore", "launcher", "launcherpatcher", "socialclubhelper", "minecraftlauncher",
+        "galaxyclient", "galaxyclient helper", "epicwebhelper", "eabackgroundservice", "origin", "playnite.desktopapp"
     };
 
     /// <summary>System- und Sicherheitsprozesse: werden von Optimize nie beendet.</summary>

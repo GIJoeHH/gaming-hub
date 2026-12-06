@@ -264,7 +264,7 @@ public partial class MainWindow
     private DateTime _lastNetErrorLog = DateTime.MinValue;
 
     /// <summary>Fehler der Netzwerk-Anzeige nur protokollieren (höchstens 1× pro Minute), nie das Programm stören.</summary>
-    private void LogNetError(Exception ex)
+    private void LogNetError(Exception ex, string area = "Netzwerk")
     {
         if ((DateTime.Now - _lastNetErrorLog).TotalMinutes < 1) return;
         _lastNetErrorLog = DateTime.Now;
@@ -272,7 +272,7 @@ public partial class MainWindow
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GamingHub");
             Directory.CreateDirectory(dir);
-            File.AppendAllText(Path.Combine(dir, "fehler.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} Netzwerk: {ex}\n");
+            File.AppendAllText(Path.Combine(dir, "fehler.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {area}: {ex}\n");
         }
         catch { /* egal */ }
     }

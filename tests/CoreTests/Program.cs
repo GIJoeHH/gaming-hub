@@ -119,5 +119,80 @@ Check("Lücke statt Verlust", ra[0] == 4 && double.IsNaN(ra[1]!.Value) && double
 rs.Clear();
 Check("Verlauf leer", rs.ToArray().Length == 0);
 
+// --- Spielebibliothek ---
+var lfv = """
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"C:\\Program Files (x86)\\Steam"
+		"apps" { "228980" "1" "730" "2" }
+	}
+	"1"
+	{
+		"path"		"D:\\SteamLibrary"
+	}
+}
+""";
+var libs = SteamParser.LibraryPaths(lfv);
+Check("Steam-Bibliotheken", libs.Count == 2 && libs[0] == @"C:\Program Files (x86)\Steam" && libs[1] == @"D:\SteamLibrary");
+Check("Steam altes Format", SteamParser.LibraryPaths("\"LibraryFolders\" { \"TimeNextStatsReport\" \"1\" \"1\" \"E:\\\\Games\" }").SequenceEqual(new[] { @"E:\Games" }));
+var acf = """
+"AppState"
+{
+	"appid"		"730"
+	"name"		"Counter-Strike 2"
+	"StateFlags"		"4"
+	"installdir"		"Counter-Strike Global Offensive"
+	// Kommentar
+	"UserConfig" { "language" "german" }
+}
+""";
+var app = SteamParser.ParseAppManifest(acf);
+Check("ACF gelesen", app != null && app.AppId == "730" && app.Name == "Counter-Strike 2" && app.FullyInstalled && app.InstallDir == "Counter-Strike Global Offensive");
+Check("ACF halb installiert", SteamParser.ParseAppManifest(acf.Replace("\"4\"", "\"1026\""))!.FullyInstalled == false);
+Check("ACF kaputt", SteamParser.ParseAppManifest("{{{") == null);
+Check("Redist kein Spiel", SteamParser.IsTool("228980", "Steamworks Common Redistributables"));
+Check("Proton kein Spiel", SteamParser.IsTool("999", "Proton 9.0"));
+Check("CS2 ist Spiel", !SteamParser.IsTool("730", "Counter-Strike 2"));
+
+var epic = EpicParser.Parse("""
+{"AppName":"Fortnite","DisplayName":"Fortnite","InstallLocation":"C:\\Program Files\\Epic Games\\Fortnite",
+ "LaunchExecutable":"FortniteGame/Binaries/Win64/FortniteLauncher.exe","CatalogNamespace":"fn","CatalogItemId":"4fe75bbc5a674f4f9b356b5c90567da5",
+ "AppCategories":["public","games","applications"],"bIsIncompleteInstall":false}
+""");
+Check("Epic gelesen", epic != null && epic.DisplayName == "Fortnite" && epic.LaunchUri.StartsWith("com.epicgames.launcher://apps/fn%3A4fe75bbc5a674f4f9b356b5c90567da5%3AFortnite?action=launch"));
+Check("Epic Unreal Engine kein Spiel", EpicParser.Parse("""{"AppName":"UE_5.4","DisplayName":"Unreal Engine","InstallLocation":"C:\\UE","AppCategories":["engines"]}""") == null);
+Check("Epic unvollständig", EpicParser.Parse("""{"AppName":"X","DisplayName":"X","InstallLocation":"C:\\X","bIsIncompleteInstall":true}""") == null);
+
+var riot = RiotParser.ParseUninstall("\"C:\\Riot Games\\Riot Client\\RiotClientServices.exe\" --uninstall-product=valorant --uninstall-patchline=live");
+Check("Riot gelesen", riot != null && riot.ClientExe == @"C:\Riot Games\Riot Client\RiotClientServices.exe" && riot.Product == "valorant" && riot.Patchline == "live");
+Check("Riot Einschleusen abgelehnt", RiotParser.ParseUninstall("\"C:\\R\\RiotClientServices.exe\" --uninstall-product=x&calc") == null);
+Check("Kein Riot", RiotParser.ParseUninstall("C:\\foo\\uninstall.exe") == null);
+
+var entries = new[]
+{
+    new LibraryEntry("steam:730", "CS2", "Steam", @"D:\SteamLibrary\steamapps\common\Counter-Strike Global Offensive", "steam://rungameid/730"),
+    new LibraryEntry("x:1", "Sub", "Steam", @"D:\SteamLibrary\steamapps\common", "x"),
+    new LibraryEntry("x:2", "Laufwerk", "Eigenes", @"D:\", "y"),
+    new LibraryEntry("exe:mc", "MC", "Erkannt", null, @"C:\Games\mc.exe"),
+};
+Check("Zuordnung längster Ordner", GameMatcher.Find(entries, @"d:\steamlibrary\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe")?.Id == "steam:730");
+Check("Zuordnung exe", GameMatcher.Find(entries, @"C:\Games\mc.exe")?.Id == "exe:mc");
+Check("Laufwerk zählt nicht", GameMatcher.Find(entries, @"D:\Other\a.exe") == null);
+
+var book = new PlayTimeBook();
+var monday = new DateTime(2026, 12, 7, 18, 0, 0);
+book.Add("a", 500, monday.AddDays(-1));  // Sonntag (letzte Woche)
+book.Add("a", 120, monday);
+book.Add("b", 300, monday.AddDays(2));
+book.Add("a", 99999, monday); // Ausreißer
+Check("Spielzeit gesamt", Near(book.Seconds("a"), 620));
+Check("Spielzeit Woche", Near(book.WeekSeconds(monday.AddDays(2)), 420));
+Check("Spielzeit Tag", Near(book.DaySeconds(monday), 120));
+book.Prune(monday.AddDays(60));
+Check("Alte Tage gelöscht", book.Games["a"].Days.Count == 0 && Near(book.Seconds("a"), 620));
+Check("Format", PlayTimeBook.Format(3720) == "1 Std 2 Min" && PlayTimeBook.Format(600) == "10 Min" && PlayTimeBook.Format(7200) == "2 Std");
+
 Console.WriteLine($"{passed} Tests ok, {failed} fehlgeschlagen");
 return failed == 0 ? 0 : 1;

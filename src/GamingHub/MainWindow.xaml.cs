@@ -101,6 +101,7 @@ public partial class MainWindow : Window
         _ping.FallbackHost = _settings.PingFallbackHost;
         _ping.Start();
         InitNetwork();
+        InitLibrary();
         _displays = SafeScanDisplays();
         UpdateSystemInfo();
 
@@ -206,6 +207,8 @@ public partial class MainWindow : Window
                           (_ping.UsingGameServer ? "" : game != null ? "\nDer Spielserver antwortet nicht auf Ping – das ist bei vielen Spielen normal." : "");
         try { UpdateNetwork(p); }
         catch (Exception ex) { LogNetError(ex); }
+        try { UpdateLibrary(game); }
+        catch (Exception ex) { LogNetError(ex, "Spiele"); }
 
         // --- Alarm, Hinweise, Overlay ---
         if (_tick % 30 == 0) _displays = SafeScanDisplays();
@@ -574,7 +577,16 @@ public partial class MainWindow : Window
     private void Optimize_Click(object sender, RoutedEventArgs e)
     {
         var game = _detector.Current;
-        var wanted = _killItems.Where(k => k.IsChecked).Select(k => k.Name);
+        var running = ConfirmOptimize(game);
+        if (running == null) return;
+        RunOptimize(game, running);
+    }
+
+    /// <summary>Welche Programme Optimize schließen würde – mit Rückfrage. null = abgebrochen.</summary>
+    private List<string>? ConfirmOptimize(GameInfo? game, IReadOnlyCollection<string>? keep = null)
+    {
+        var wanted = _killItems.Where(k => k.IsChecked).Select(k => k.Name)
+            .Where(n => keep == null || !keep.Contains(n, StringComparer.OrdinalIgnoreCase));
         var running = Optimizer.RunningFromList(wanted, game);
 
         if (running.Count > 0)
@@ -584,9 +596,13 @@ public partial class MainWindow : Window
                 "Diese Programme werden geschlossen:\n\n• " + string.Join("\n• ", labels) +
                 "\n\nNicht gespeicherte Sachen darin gehen verloren. Weiter?",
                 "Optimize", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (answer != MessageBoxResult.Yes) return;
+            if (answer != MessageBoxResult.Yes) return null;
         }
+        return running.ToList();
+    }
 
+    private void RunOptimize(GameInfo? game, List<string> running)
+    {
         OptimizeButton.IsEnabled = false;
         try
         {
@@ -881,14 +897,18 @@ public partial class MainWindow : Window
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (DashboardPage == null || SettingsPage == null || NetworkPage == null) return; // während InitializeComponent
+        if (DashboardPage == null || SettingsPage == null || NetworkPage == null || GamesPage == null) return; // während InitializeComponent
         bool dash = NavDashboard.IsChecked == true;
+        bool games = NavGames.IsChecked == true;
         bool net = NavNetwork.IsChecked == true;
+        bool settings = !dash && !games && !net;
         DashboardPage.Visibility = dash ? Visibility.Visible : Visibility.Collapsed;
+        GamesPage.Visibility = games ? Visibility.Visible : Visibility.Collapsed;
         NetworkPage.Visibility = net ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPage.Visibility = !dash && !net ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPage.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
         if (net) UpdateNetwork(_ping.Snapshot());
-        if (!dash && !net)
+        if (games && _libraryScanned) UpdatePlayTimes();
+        if (settings)
         {
             RefreshKillList();
             UpdateSystemInfo();
@@ -911,6 +931,7 @@ public partial class MainWindow : Window
         _client.Dispose();
         _ping.Dispose();
         DisposeNetwork();
+        SaveLibrary();
         _hw.Dispose();
     }
 }
