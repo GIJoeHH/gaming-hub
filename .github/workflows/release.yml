@@ -1,0 +1,43 @@
+# Baut bei jedem Versions-Tag (z. B. v1.1.2) die Windows-App und stellt sie als Release ein.
+# Download-Link für die jeweils neueste Version:
+#   https://github.com/GIJoeHH/gaming-hub/releases/latest/download/GamingHub.zip
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Logik-Tests
+        run: dotnet run --project tests/CoreTests -c Release
+
+      - name: Windows-App bauen
+        run: dotnet publish src/GamingHub -c Release -o publish
+
+      - name: ZIP packen
+        run: |
+          mkdir -p zip/GamingHub
+          cp -R publish/* zip/GamingHub/
+          cp LIESMICH.md zip/GamingHub/LIESMICH.txt
+          cp THIRD-PARTY-NOTICES.md zip/GamingHub/
+          cd zip && zip -qr ../GamingHub.zip GamingHub
+
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" GamingHub.zip \
+            --title "Gaming Hub ${GITHUB_REF_NAME#v}" \
+            --notes "Download: GamingHub.zip – entpacken, GamingHub.exe starten. Bei einem Update: Einstellungen › System › „Dienst (neu) einrichten“."
