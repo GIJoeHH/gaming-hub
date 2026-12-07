@@ -29,6 +29,12 @@ public sealed class LibraryData
     public List<ManualGame> Manual { get; set; } = new();
     public List<ManualGame> Detected { get; set; } = new();
     public PlayTimeBook PlayTime { get; set; } = new();
+    public Dictionary<string, GameProfile> Profiles { get; set; } = new();
+    public List<GameSession> Sessions { get; set; } = new();
+    /// <summary>Montag der Woche, deren Rückblick zuletzt angesehen wurde.</summary>
+    public DateTime? ReviewSeenWeek { get; set; }
+    /// <summary>Treiberversion, für die der Hinweis „veraltet“ weggeklickt wurde.</summary>
+    public string? DriverHintDismissed { get; set; }
 }
 
 /// <summary>
@@ -81,6 +87,9 @@ public sealed class GameLibrary
         Data.Manual ??= new();
         Data.Detected ??= new();
         Data.PlayTime ??= new();
+        Data.Profiles ??= new();
+        Data.Sessions ??= new();
+        Data.Sessions.RemoveAll(x => x == null);
         Data.PlayTime.Games ??= new();
         foreach (var g in Data.PlayTime.Games.Values) g.Days ??= new();
         Data.Manual.RemoveAll(m => m == null || string.IsNullOrWhiteSpace(m.Exe));
@@ -186,7 +195,7 @@ public sealed class GameLibrary
                 if (!app.AppId.All(char.IsDigit)) continue;
                 var dir = Path.Combine(apps, "common", app.InstallDir);
                 list.Add(new LibraryEntry("steam:" + app.AppId, app.Name, "Steam", dir, "steam://rungameid/" + app.AppId,
-                    SteamAppId: app.AppId));
+                    SteamAppId: app.AppId, SizeBytes: app.SizeOnDisk > 0 ? app.SizeOnDisk : null));
             }
         }
     }
@@ -323,6 +332,36 @@ public sealed class GameLibrary
     {
         lock (_lock) Data.PlayTime.Add(id, seconds, DateTime.Now);
         Dirty = true;
+    }
+
+    public GameProfile? ProfileOf(string id)
+    {
+        lock (_lock) return Data.Profiles.TryGetValue(id, out var p) ? p : null;
+    }
+
+    public void SetProfile(string id, GameProfile p)
+    {
+        lock (_lock)
+        {
+            if (p.IsEmpty) Data.Profiles.Remove(id);
+            else Data.Profiles[id] = p;
+        }
+        Dirty = true;
+    }
+
+    public void AddSession(GameSession s)
+    {
+        lock (_lock)
+        {
+            Data.Sessions.Add(s);
+            if (Data.Sessions.Count > 500) Data.Sessions.RemoveRange(0, Data.Sessions.Count - 500);
+        }
+        Dirty = true;
+    }
+
+    public List<GameSession> SessionsSnapshot()
+    {
+        lock (_lock) return Data.Sessions.ToList();
     }
 
     public void ToggleFavorite(string id)

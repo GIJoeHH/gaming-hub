@@ -16,6 +16,8 @@ public sealed class GameTile : INotifyPropertyChanged
     public required LibraryEntry Entry { get; init; }
     public string Name => Entry.Name;
     public string Source => Entry.Source;
+    /// <summary>Kleines Schild oben links: Launcher, ⚙ bei Spielprofil.</summary>
+    public string Badge { get; init; } = "";
     public required Brush TileBrush { get; init; }
 
     private string _playTime = "";
@@ -100,7 +102,7 @@ public partial class MainWindow
     }
 
     /// <summary>Jede Sekunde aus Tick(): Spielzeit zählen, „Spielen + Optimize“ auslösen, speichern.</summary>
-    private void UpdateLibrary(GameInfo? game)
+    private void UpdateLibrary(GameInfo? game, FrameSnapshot f, HardwareSnapshot hw, PingSnapshot ping)
     {
         var now = DateTime.Now;
         // Höchstens 30 s pro Takt – nach Ruhezustand o. Ä. nicht nachträglich Zeit gutschreiben
@@ -109,18 +111,28 @@ public partial class MainWindow
 
         if (game == null)
         {
+            bool hadGame = _playEntry != null;
             _playPid = -1;
             _playEntry = null;
+            if (hadGame) SafeHook(() => OnLibraryGameEnded());
         }
         else if (_libraryScanned) // vor dem ersten Einlesen nichts zuordnen, sonst landet die Zeit beim falschen Eintrag
         {
             if (game.Pid != _playPid)
             {
+                var before = _playEntry;
                 _playPid = game.Pid;
                 _playEntry = _library.EntryForRunningGame(game, allowAdd: !_detector.IsManual, out bool added);
                 if (added) RebuildTiles(); // neues Spiel aufgenommen
+                var now2 = _playEntry;
+                if (before != null && before.Id != now2?.Id) SafeHook(() => OnLibraryGameEnded());
+                if (now2 != null && before?.Id != now2.Id) SafeHook(() => OnLibraryGameStarted(now2, game));
             }
-            if (_playEntry != null) _library.AddPlayTime(_playEntry.Id, elapsed);
+            if (_playEntry != null)
+            {
+                _library.AddPlayTime(_playEntry.Id, elapsed);
+                _recorder.Add(elapsed, f.Fps, f.OnePercentLow, hw.CpuTemp, hw.GpuTemp, ping.AvgMs);
+            }
 
             if (_pendingOptimize is { } po)
             {
@@ -163,7 +175,13 @@ public partial class MainWindow
         _tiles.Clear();
         foreach (var e in list)
         {
-            var tile = new GameTile { Entry = e, TileBrush = TileBrushFor(e.Name), IsFavorite = data.Favorites.Contains(e.Id) };
+            var tile = new GameTile
+            {
+                Entry = e,
+                TileBrush = TileBrushFor(e.Name),
+                IsFavorite = data.Favorites.Contains(e.Id),
+                Badge = e.Source + (data.Profiles.ContainsKey(e.Id) ? "  ⚙" : ""),
+            };
             if (_coverCache.TryGetValue(e.Id, out var c)) tile.Cover = c;
             if (_iconCache.TryGetValue(e.Id, out var i)) tile.Icon = i;
             _tiles.Add(tile);
@@ -294,6 +312,8 @@ public partial class MainWindow
             _library.Save();
             RebuildTiles();
         });
+        Add("⚙  Profil (automatisch beim Start) …", () => EditProfile(t.Entry));
+        Add("📈  Leistung & Sitzungen", () => ShowPerformance(t.Entry));
         Add("📸  Screenshots", () => ShowShotsFor(t.Entry));
         Add("📁  Spielordner öffnen", () => GameLibrary.OpenFolder(t.Entry));
         Add("🚫  Ausblenden", () =>
@@ -324,6 +344,11 @@ public partial class MainWindow
             if (kill == null) return; // abgebrochen
         }
 
+        if (_library.ProfileOf(entry.Id)?.MaxHz == true)
+        {
+            foreach (var d in _displays.Where(d => d.BelowMax)) DisplayService.SetMaxRefresh(d);
+            _displays = SafeScanDisplays();
+        }
         var error = GameLibrary.Launch(entry);
         if (error != null)
         {
@@ -396,5 +421,15 @@ public partial class MainWindow
         ShowToast($"„{entry.Name}“ hinzugefügt.");
     }
 
-    private void SaveLibrary() => _library.Save();
+    private void SafeHook(Action a)
+    {
+        try { a(); }
+        catch (Exception ex) { LogNetError(ex, "Spielprofil"); }
+    }
+
+    private void SaveLibrary()
+    {
+        if (_playEntry != null) OnLibraryGameEnded(closing: true); // laufende Sitzung sichern
+        _library.Save();
+    }
 }

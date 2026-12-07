@@ -117,6 +117,17 @@ public partial class MainWindow : Window
             MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
         };
         Closing += OnClosing;
+        // Windows fährt herunter / meldet ab: Closing kommt dann nicht – Daten trotzdem sichern
+        Application.Current.SessionEnding += (_, _) =>
+        {
+            try
+            {
+                if (_optimizer.IsActive) _optimizer.Restore();
+                SaveLibrary();
+                _settings.Save();
+            }
+            catch { /* beim Herunterfahren egal */ }
+        };
 
         if (_settings.OverlayEnabled) ShowOverlay(true);
     }
@@ -208,12 +219,14 @@ public partial class MainWindow : Window
                           (_ping.UsingGameServer ? "" : game != null ? "\nDer Spielserver antwortet nicht auf Ping – das ist bei vielen Spielen normal." : "");
         try { UpdateNetwork(p); }
         catch (Exception ex) { LogNetError(ex); }
-        try { UpdateLibrary(game); }
+        try { UpdateLibrary(game, f, hw, p); }
         catch (Exception ex) { LogNetError(ex, "Spiele"); }
 
         // --- Alarm, Hinweise, Overlay ---
         if (_tick % 30 == 0) _displays = SafeScanDisplays();
         if (_tick == 8 || _tick % 21600 == 0) CheckForUpdate(); // kurz nach dem Start, dann alle 6 Stunden
+        if (_tick == 12 || _tick % 21600 == 0) CheckDriverAsync();
+        if (_tick == 15 || _tick % 300 == 0) RefreshDrivesAsync();
         if (_tick % 3 == 0 && SettingsPage.Visibility == Visibility.Visible) UpdateSystemInfo();
         CheckAlarm(hw);
         UpdateWarnings(hw);
@@ -340,6 +353,24 @@ public partial class MainWindow : Window
             });
         }
 
+        if (WeeklyReviewPending())
+            list.Add(new WarningItem { Key = "weekly" + WeeklyReview.LastWeekStart(DateTime.Now).ToString("yyyyMMdd"),
+                Text = "📅 Dein Wochenrückblick ist da: Spielzeit, FPS und Highlights der letzten Woche.", Background = infoBg,
+                Border = (Brush)FindResource("AccentBrush"), ActionText = "Ansehen",
+                Action = () => ShowWeekly(WeeklyReview.LastWeekStart(DateTime.Now)) });
+
+        if (_driver is { IsOld: true } drv && _library.Data.DriverHintDismissed != drv.Version)
+            list.Add(new WarningItem { Key = "driver" + drv.Version,
+                Text = $"🖥 Der Grafiktreiber ist {drv.AgeDays / 30} Monate alt ({drv.Version}). Neue Treiber bringen oft mehr FPS und beheben Abstürze.",
+                Background = infoBg, Border = WarnBrush, ActionText = drv.Vendor + "-Seite öffnen",
+                Action = () => { OpenUrl(drv.DownloadUrl); _library.Data.DriverHintDismissed = drv.Version; _library.Save(); _warningSignature = ""; } });
+
+        foreach (var d in _drives.Where(d => d.IsLow))
+            list.Add(new WarningItem { Key = "disk" + d.Name,
+                Text = $"💾 Laufwerk {d.Name} ist fast voll (nur noch {StorageCheck.Format(d.FreeBytes)} frei). Spiele brauchen Platz für Updates.",
+                Background = warnBg, Border = WarnBrush, ActionText = "Was belegt Platz?",
+                Action = () => { _dismissed.Add("disk" + d.Name); NavGames.IsChecked = true; ShowStorage_Click(this, new RoutedEventArgs()); } });
+
         if (!_shotKeyOk)
             list.Add(new WarningItem { Key = "shotkey" + _settings.ScreenshotKey, Text = "📸 " + ShotKeyProblem, Background = infoBg, Border = WarnBrush,
                 ActionText = "Einstellungen", Action = () => NavSettings.IsChecked = true });
@@ -384,7 +415,9 @@ public partial class MainWindow : Window
             $"Updates: {_updateState}",
             $"CPU-Sensoren{(_client.Connected ? " (Dienst)" : "")}: {(_client.Hardware?.CpuDiag ?? _hw.Current.CpuDiag ?? "–")}",
             $"PawnIO-Treiber (CPU-Temperatur): {(HardwareService.IsPawnIoInstalled() ? "installiert ✔" : "fehlt")}",
-            $"FPS-Messung (PresentMon): {(FpsService.ToolAvailable ? "bereit ✔" : "fehlt ✖")}"
+            $"FPS-Messung (PresentMon): {(FpsService.ToolAvailable ? "bereit ✔" : "fehlt ✖")}",
+            _driver == null ? "Grafiktreiber: –"
+                : $"Grafiktreiber: {_driver.Name} {_driver.Version}" + (_driver.Date is DateTime dd ? $" vom {dd:dd.MM.yyyy}" + (_driver.IsOld ? " (veraltet)" : " ✔") : ""),
         };
         foreach (var d in _displays)
             lines.Add($"{d.Name}: {d.Width}×{d.Height} @ {d.CurrentHz} Hz" + (d.BelowMax ? $" (möglich: {d.MaxHz} Hz)" : " ✔"));
@@ -462,6 +495,29 @@ public partial class MainWindow : Window
         UpdateSystemInfo();
     }
 
+    private GpuDriver? _driver;
+    private List<DriveStatus> _drives = new();
+
+    private async void RefreshDrivesAsync()
+    {
+        try
+        {
+            _drives = await Task.Run(StorageCheck.Drives);
+            _warningSignature = "";
+        }
+        catch (Exception ex) { LogNetError(ex, "Laufwerke"); }
+    }
+
+    private async void CheckDriverAsync()
+    {
+        try
+        {
+            _driver = await Task.Run(DriverCheck.Read);
+            _warningSignature = "";
+        }
+        catch (Exception ex) { LogNetError(ex, "Treiber"); }
+    }
+
     private void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {
         _updateState = "wird geprüft …";
@@ -523,7 +579,8 @@ public partial class MainWindow : Window
             hw.GpuTemp >= _settings.GpuTempLimit ? AlarmBrush : null);
     }
 
-    private void ShowOverlay(bool show)
+    /// <param name="persist">false = nur vorübergehend (Spielprofil), Einstellung bleibt wie sie ist.</param>
+    private void ShowOverlay(bool show, bool persist = true)
     {
         if (show && _overlay == null)
         {
@@ -536,11 +593,13 @@ public partial class MainWindow : Window
             _overlay.Close();
             _overlay = null;
         }
-        _settings.OverlayEnabled = show;
         _loading = true;
         OverlayCheck.IsChecked = show;
         _loading = false;
         OverlayButton.Content = show ? "Overlay: an" : "Overlay: aus";
+        if (!persist) return;
+        _profileOverlay = false; // von Hand geschaltet -> Profil fasst es nicht mehr an
+        _settings.OverlayEnabled = show;
         _settings.Save();
     }
 
@@ -587,6 +646,7 @@ public partial class MainWindow : Window
 
     private void Optimize_Click(object sender, RoutedEventArgs e)
     {
+        _profileOptimized = false; // von Hand -> beim Spielende nicht automatisch zurücksetzen
         var game = _detector.Current;
         var running = ConfirmOptimize(game);
         if (running == null) return;
@@ -627,6 +687,7 @@ public partial class MainWindow : Window
 
     private void Restore_Click(object sender, RoutedEventArgs e)
     {
+        _profileOptimized = false;
         OptimizeLog.Text = string.Join("   ", _optimizer.Restore());
         RestoreButton.IsEnabled = false;
     }

@@ -11,7 +11,7 @@ namespace GamingHub.Core;
 /// <param name="LaunchArgs">Argumente, nur bei .exe.</param>
 /// <param name="IconPath">.exe oder .ico für das Symbol, wenn kein Cover da ist.</param>
 public sealed record LibraryEntry(string Id, string Name, string Source, string? InstallDir, string Launch,
-    string? LaunchArgs = null, string? IconPath = null, string? SteamAppId = null);
+    string? LaunchArgs = null, string? IconPath = null, string? SteamAppId = null, long? SizeBytes = null);
 
 /// <summary>Einfacher Leser für Valves KeyValues-Format (libraryfolders.vdf, appmanifest_*.acf).</summary>
 public sealed class VdfNode
@@ -97,7 +97,7 @@ public sealed class VdfNode
     }
 }
 
-public sealed record SteamApp(string AppId, string Name, string InstallDir, bool FullyInstalled);
+public sealed record SteamApp(string AppId, string Name, string InstallDir, bool FullyInstalled, long SizeOnDisk = 0);
 
 public static class SteamParser
 {
@@ -124,7 +124,8 @@ public static class SteamParser
         var dir = state.Get("installdir");
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(dir)) return null;
         int.TryParse(state.Get("StateFlags"), out int flags);
-        return new SteamApp(id, name, dir, (flags & 4) != 0);
+        long.TryParse(state.Get("SizeOnDisk"), out long size);
+        return new SteamApp(id, name, dir, (flags & 4) != 0, size);
     }
 
     private static readonly HashSet<string> ToolIds = new() { "228980", "1070560", "1391110", "1628350", "1493710", "2180100", "250820", "1826330" };

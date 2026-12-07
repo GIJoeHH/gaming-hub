@@ -118,6 +118,7 @@ public partial class MainWindow
 
     private async Task OpenShotsAsync()
     {
+        InfoPanel.Visibility = Visibility.Collapsed;
         ShotsPanel.Visibility = Visibility.Visible;
         ShotsEmpty.Text = "Lade Screenshots …";
         await ReloadShotsAsync();

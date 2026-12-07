@@ -210,5 +210,36 @@ Check("Game Bar alt", gb2.Game == "Counter-Strike 2" && gb2.Time == t0);
 Check("Game Bar unbekannt", ScreenshotNaming.ParseGameBarName("irgendwas.png").Game == "irgendwas");
 Check("Bild erkannt", ScreenshotNaming.IsImage("a.JPG") && !ScreenshotNaming.IsImage("a.mp4"));
 
+// --- Sitzungen & Wochenrückblick ---
+var rec = new SessionRecorder();
+var st = new DateTime(2026, 12, 1, 17, 0, 0);
+rec.Start("steam:730", "CS2", st);
+for (int i = 0; i < 600; i++) rec.Add(1, i < 10 ? 0 : 144, 90, 70, i == 300 ? 83 : 75, 25);
+var sess = rec.Finish();
+Check("Sitzung 10 Min", sess != null && Near(sess.Minutes, 10));
+Check("Sitzung FPS ohne Ladebildschirm", sess!.AvgFps == 144 && sess.AvgLow == 90);
+Check("Sitzung Max-Temp", sess.MaxGpuTemp == 83 && sess.MaxCpuTemp == 70 && sess.AvgPing == 25);
+rec.Start("x", "X", st);
+rec.Add(1, 60, 50, null, null, null);
+Check("Kurze Sitzung verworfen", rec.Finish() == null);
+Check("Wochenstart", WeeklyReview.WeekStartOf(new DateTime(2026, 12, 6)) == new DateTime(2026, 11, 30) && WeeklyReview.WeekStartOf(new DateTime(2026, 12, 7)) == new DateTime(2026, 12, 7));
+Check("Letzte Woche", WeeklyReview.LastWeekStart(new DateTime(2026, 12, 7, 9, 0, 0)) == new DateTime(2026, 11, 30));
+var sessions = new List<GameSession>
+{
+    new() { GameId = "a", GameName = "A", Start = new DateTime(2026, 12, 1, 18, 0, 0), Minutes = 60, AvgFps = 100, MaxGpuTemp = 70, AvgPing = 30 },
+    new() { GameId = "a", GameName = "A", Start = new DateTime(2026, 12, 2, 18, 0, 0), Minutes = 30, AvgFps = 160, MaxGpuTemp = 88, AvgPing = 20 },
+    new() { GameId = "b", GameName = "B", Start = new DateTime(2026, 12, 3, 18, 0, 0), Minutes = 45 },
+    new() { GameId = "b", GameName = "B", Start = new DateTime(2026, 12, 8, 18, 0, 0), Minutes = 500 }, // nächste Woche
+};
+var wk = WeeklyReview.Build(sessions, new DateTime(2026, 11, 30));
+Check("Woche Summe", Near(wk.TotalMinutes, 135));
+Check("Woche Reihenfolge", wk.Games[0].GameId == "a" && wk.Games[0].Sessions == 2 && Near(wk.Games[0].Minutes, 90));
+Check("Woche FPS gewichtet", wk.Games[0].AvgFps == 120 && wk.Games[1].AvgFps == null);
+Check("Woche heißester/bester Ping", wk.Hottest?.MaxGpuTemp == 88 && wk.BestPing?.AvgPing == 20 && wk.Longest?.Minutes == 60);
+var trend = Enumerable.Range(0, 8).Select(i => new GameSession { GameId = "c", Start = st.AddDays(i), Minutes = 30, AvgFps = i < 5 ? 100 : 80 });
+Check("FPS-Trend schlechter", WeeklyReview.FpsTrendPercent(trend) == -20);
+Check("FPS-Trend zu wenig Daten", WeeklyReview.FpsTrendPercent(trend.Take(3)) == null);
+Check("Profil leer", new GameProfile().IsEmpty && !new GameProfile { Overlay = true }.IsEmpty);
+
 Console.WriteLine($"{passed} Tests ok, {failed} fehlgeschlagen");
 return failed == 0 ? 0 : 1;

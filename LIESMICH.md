@@ -1,4 +1,4 @@
-# Gaming Hub 1.5
+# Gaming Hub 1.6
 
 Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Schwarz/blau mit RGB.
 
@@ -30,6 +30,10 @@ Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Sch
 | **FPS** | aktuelle FPS, **1 % Low** (zeigt Ruckler), Frametime-Kurve |
 | **Netzwerk** | Ping, **Jitter** (Schwankung), **Paketverlust**, Bewertung „Super … Schlecht“ |
 | **Spiele (Launcher)** | alle Spiele aus **Steam, Epic, GOG, Riot, Ubisoft** an einem Ort, mit Covern; vom Hub erkannte Spiele (z. B. Xbox/Store, Roblox) kommen automatisch dazu, andere per „＋ Spiel hinzufügen“. Klick = spielen, Rechtsklick: **Spielen + Optimize**, Favorit, Ordner, Ausblenden. **Spielzeit** pro Spiel, heute und diese Woche |
+| **Spielprofile** | Rechtsklick auf ein Spiel › **Profil**: beim Start automatisch Optimize (ohne Rückfrage, beim Ende zurück), Overlay an, höchste Hz (beim Start über den Hub) |
+| **Leistungsverlauf** | Rechtsklick › **Leistung & Sitzungen**: Ø FPS, 1 % Low, Temperaturen und Ping jeder Sitzung, Trend „läuft langsamer als früher“ |
+| **Wochenrückblick** | Spiele › 📅: Spielzeit pro Spiel, Ø FPS, längste Sitzung, bester Ping, heißester Moment; montags Hinweis auf dem Dashboard |
+| **Checks** | Hinweis bei veraltetem Grafiktreiber (mit Link zum Hersteller) und bei fast vollem Laufwerk; Spiele › 💾 zeigt, welche Spiele wie viel Platz belegen |
 | **Screenshots** | im Spiel **Strg + F12** (umstellbar) drücken → Bild landet automatisch in `Bilder\Gaming Hub\<Spiel>\`. Galerie unter Spiele › 📸 Screenshots (zeigt auf Wunsch auch Steam- und Xbox-Game-Bar-Bilder), Kopieren für Discord, Papierkorb |
 | **Netzwerk-Seite** | **„Woher kommt der Lag?“** (Router- vs. Internet-Ping), Ping-Verlauf über 2 Minuten, WLAN-Signal/Band oder LAN-Tempo, **welches Programm gerade Internet verbraucht**, **Speedtest** inkl. Ping unter Last |
 | **Optimize** | schließt angehakte Hintergrund-Apps, Spiel bekommt hohe Priorität, Energieplan Höchstleistung, Windows-Spielmodus an. „Zurücksetzen“ macht Priorität und Energieplan rückgängig (passiert beim Beenden auch automatisch) |

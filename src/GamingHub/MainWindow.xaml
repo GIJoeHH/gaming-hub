@@ -236,7 +236,7 @@
                                             </StackPanel>
                                             <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                                             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Padding="6,1" CornerRadius="6" Background="#B0000000">
-                                                <TextBlock Text="{Binding Source}" FontSize="10" Foreground="White"/>
+                                                <TextBlock Text="{Binding Badge}" FontSize="10" Foreground="White"/>
                                             </Border>
                                             <TextBlock Text="★" FontSize="18" Foreground="#FFD54A" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0"
                                                        Visibility="{Binding FavoriteVisibility}"/>
@@ -270,6 +270,11 @@
 
                 <!-- Spielzeit-Statistik -->
                 <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Content="📅  Wochenrückblick" Style="{StaticResource GhostButton}" Click="ShowWeekly_Click" HorizontalContentAlignment="Left"/>
+                        <Button Content="💾  Speicherplatz" Style="{StaticResource GhostButton}" Click="ShowStorage_Click" Margin="0,6,0,0" HorizontalContentAlignment="Left"/>
+                    </StackPanel>
                     <UniformGrid Columns="4">
                         <StackPanel>
                             <TextBlock Text="HEUTE GESPIELT" Style="{StaticResource Caption}"/>
@@ -288,6 +293,7 @@
                             <TextBlock x:Name="StatCount" Text="–" Style="{StaticResource BigNumber}" FontSize="26"/>
                         </StackPanel>
                     </UniformGrid>
+                    </DockPanel>
                 </Border>
 
                 <!-- Werkzeugleiste -->
@@ -379,6 +385,22 @@
                         </ScrollViewer>
                         <TextBlock x:Name="ShotsEmpty" Grid.Row="2" Text="" Style="{StaticResource Caption}" FontSize="14" TextAlignment="Center"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"/>
+                    </Grid>
+
+                    <!-- Infofläche: Leistungsverlauf, Wochenrückblick, Speicherplatz (Inhalt wird im Code gebaut) -->
+                    <Grid x:Name="InfoPanel" Background="{StaticResource BgBrush}" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="6,0,6,6">
+                            <Button DockPanel.Dock="Left" Content="←  Zurück zu den Spielen" Style="{StaticResource GhostButton}" Click="HideInfo_Click"/>
+                            <StackPanel x:Name="InfoActions" DockPanel.Dock="Right" Orientation="Horizontal"/>
+                            <TextBlock x:Name="InfoTitle" Text="" Style="{StaticResource CardTitle}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        </DockPanel>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="InfoContent" Margin="0,0,6,0"/>
+                        </ScrollViewer>
                     </Grid>
 
                     <Border x:Name="GameToast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" Padding="16,8"
