@@ -12,7 +12,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>GamingHub</AssemblyName>
     <RootNamespace>GamingHub</RootNamespace>
-    <Version>1.6.0</Version>
+    <Version>1.6.1</Version>
     <StartupObject>GamingHub.Program</StartupObject>
     <Product>Gaming Hub</Product>
     <ApplicationIcon>Assets\GamingHub.ico</ApplicationIcon>

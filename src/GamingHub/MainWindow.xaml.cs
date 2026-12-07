@@ -478,7 +478,9 @@ public partial class MainWindow : Window
 
     // ===================== Updates =====================
 
-    private async void CheckForUpdate()
+    private async void CheckForUpdate() => await CheckForUpdateAsync();
+
+    private async Task CheckForUpdateAsync()
     {
         try
         {
@@ -492,6 +494,7 @@ public partial class MainWindow : Window
             _updateState = "Prüfung fehlgeschlagen (" + ex.GetType().Name + ")";
         }
         _warningSignature = ""; // Hinweise neu aufbauen
+        InstallUpdateButton.Visibility = _release != null && Service.Updater.IsNewer(_release) ? Visibility.Visible : Visibility.Collapsed;
         UpdateSystemInfo();
     }
 
@@ -518,11 +521,21 @@ public partial class MainWindow : Window
         catch (Exception ex) { LogNetError(ex, "Treiber"); }
     }
 
-    private void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
     {
         _updateState = "wird geprüft …";
         UpdateSystemInfo();
-        CheckForUpdate();
+        await CheckForUpdateAsync();
+        // Gefunden? Dann gleich hier anbieten statt nur auf dem Dashboard
+        if (_release != null && Service.Updater.IsNewer(_release)) StartUpdate();
+    }
+
+    private void InstallUpdate_Click(object sender, RoutedEventArgs e) => StartUpdate();
+
+    private void StartUpdate()
+    {
+        if (RunningFromInstallDir && _serviceInstalled) InstallUpdate();
+        else OpenUrl(Service.Updater.LatestDownloadUrl);
     }
 
     private async void InstallUpdate()
