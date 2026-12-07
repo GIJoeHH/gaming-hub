@@ -20,6 +20,7 @@ public partial class OverlayWindow : Window
             int ex = Native.GetWindowLong(hwnd, Native.GWL_EXSTYLE);
             Native.SetWindowLong(hwnd, Native.GWL_EXSTYLE,
                 ex | Native.WS_EX_TRANSPARENT | Native.WS_EX_LAYERED | Native.WS_EX_TOOLWINDOW | Native.WS_EX_NOACTIVATE);
+            ScreenCapture.ExcludeFromCapture(hwnd); // Overlay nicht auf Screenshots
         };
         SizeChanged += (_, _) => Place();
     }

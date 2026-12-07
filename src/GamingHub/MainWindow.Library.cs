@@ -294,6 +294,7 @@ public partial class MainWindow
             _library.Save();
             RebuildTiles();
         });
+        Add("📸  Screenshots", () => ShowShotsFor(t.Entry));
         Add("📁  Spielordner öffnen", () => GameLibrary.OpenFolder(t.Entry));
         Add("🚫  Ausblenden", () =>
         {

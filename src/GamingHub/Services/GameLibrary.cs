@@ -44,6 +44,7 @@ public sealed class GameLibrary
     private readonly object _lock = new();
     private List<LibraryEntry> _scanned = new();
     private string? _steamPath;
+    public string? SteamPath => _steamPath;
 
     public LibraryData Data { get; private set; } = new();
     public List<string> ScanNotes { get; } = new();

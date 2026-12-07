@@ -15,6 +15,13 @@ public sealed class Settings
     public List<string>? KillList { get; set; }
     public List<string> CustomKillCandidates { get; set; } = new();
 
+    // Screenshots
+    public string ScreenshotKey { get; set; } = "Strg+F12";
+    public bool ScreenshotJpg { get; set; } = true;
+    public string? ScreenshotFolder { get; set; }
+    public bool ScreenshotOtherSources { get; set; } = true;
+    public bool ScreenshotSound { get; set; } = true;
+
     private static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GamingHub");
     private static string FilePath => Path.Combine(Dir, "settings.json");
 

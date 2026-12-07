@@ -194,5 +194,21 @@ book.Prune(monday.AddDays(60));
 Check("Alte Tage gelöscht", book.Games["a"].Days.Count == 0 && Near(book.Seconds("a"), 620));
 Check("Format", PlayTimeBook.Format(3720) == "1 Std 2 Min" && PlayTimeBook.Format(600) == "10 Min" && PlayTimeBook.Format(7200) == "2 Std");
 
+// --- Screenshots ---
+Check("Ordnername Doppelpunkt", ScreenshotNaming.SafeFolderName("Tom Clancy's Rainbow Six®: Siege") == "Tom Clancy's Rainbow Six Siege");
+Check("Ordnername leer", ScreenshotNaming.SafeFolderName("  ") == "Desktop");
+Check("Ordnername reserviert", ScreenshotNaming.SafeFolderName("CON") == "_CON");
+Check("Ordnername Punkt am Ende", ScreenshotNaming.SafeFolderName("Game...") == "Game");
+Check("Ordnername Pfad-Trick", !ScreenshotNaming.SafeFolderName(@"..\..\Windows").Contains('\\'));
+var t0 = new DateTime(2026, 12, 7, 18, 32, 5);
+Check("Dateiname", ScreenshotNaming.FileName("Fortnite", t0, "png") == "Fortnite_2026-12-07_18-32-05.png");
+Check("Dateiname doppelt", ScreenshotNaming.FileName("Fortnite", t0, "png", n => n == "Fortnite_2026-12-07_18-32-05.png") == "Fortnite_2026-12-07_18-32-05_2.png");
+var gb = ScreenshotNaming.ParseGameBarName("Fortnite 2026-12-07 18-32-05.png");
+Check("Game Bar neu", gb.Game == "Fortnite" && gb.Time == t0);
+var gb2 = ScreenshotNaming.ParseGameBarName("Counter-Strike 2 12_7_2026 6_32_05 PM.png");
+Check("Game Bar alt", gb2.Game == "Counter-Strike 2" && gb2.Time == t0);
+Check("Game Bar unbekannt", ScreenshotNaming.ParseGameBarName("irgendwas.png").Game == "irgendwas");
+Check("Bild erkannt", ScreenshotNaming.IsImage("a.JPG") && !ScreenshotNaming.IsImage("a.mp4"));
+
 Console.WriteLine($"{passed} Tests ok, {failed} fehlgeschlagen");
 return failed == 0 ? 0 : 1;

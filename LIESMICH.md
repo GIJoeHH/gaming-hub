@@ -1,4 +1,4 @@
-# Gaming Hub 1.4
+# Gaming Hub 1.5
 
 Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Schwarz/blau mit RGB.
 
@@ -30,6 +30,7 @@ Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Sch
 | **FPS** | aktuelle FPS, **1 % Low** (zeigt Ruckler), Frametime-Kurve |
 | **Netzwerk** | Ping, **Jitter** (Schwankung), **Paketverlust**, Bewertung „Super … Schlecht“ |
 | **Spiele (Launcher)** | alle Spiele aus **Steam, Epic, GOG, Riot, Ubisoft** an einem Ort, mit Covern; vom Hub erkannte Spiele (z. B. Xbox/Store, Roblox) kommen automatisch dazu, andere per „＋ Spiel hinzufügen“. Klick = spielen, Rechtsklick: **Spielen + Optimize**, Favorit, Ordner, Ausblenden. **Spielzeit** pro Spiel, heute und diese Woche |
+| **Screenshots** | im Spiel **Strg + F12** (umstellbar) drücken → Bild landet automatisch in `Bilder\Gaming Hub\<Spiel>\`. Galerie unter Spiele › 📸 Screenshots (zeigt auf Wunsch auch Steam- und Xbox-Game-Bar-Bilder), Kopieren für Discord, Papierkorb |
 | **Netzwerk-Seite** | **„Woher kommt der Lag?“** (Router- vs. Internet-Ping), Ping-Verlauf über 2 Minuten, WLAN-Signal/Band oder LAN-Tempo, **welches Programm gerade Internet verbraucht**, **Speedtest** inkl. Ping unter Last |
 | **Optimize** | schließt angehakte Hintergrund-Apps, Spiel bekommt hohe Priorität, Energieplan Höchstleistung, Windows-Spielmodus an. „Zurücksetzen“ macht Priorität und Energieplan rückgängig (passiert beim Beenden auch automatisch) |
 | **Overlay** | kleine Anzeige über dem Spiel, ein/aus mit **Strg + Umschalt + O** |
@@ -41,6 +42,7 @@ Kleines Windows-11-Programm: Systemwerte, FPS, Ping und ein Optimize-Button. Sch
 - **Anti-Cheat:** Der Hub greift nicht in Spiele ein. Die FPS kommen über Windows-Ereignisse (PresentMon von Intel), genau wie bei NVIDIA/AMD-Tools.
 - **Ping:** Viele Spielserver (Fortnite, Valorant, CS2) antworten nicht auf Ping-Anfragen. Dann misst der Hub einen Referenz-Server (Standard 1.1.1.1, einstellbar). Das zeigt trotzdem gut, ob die eigene Leitung gerade Probleme macht.
 - **Spiele-Seite:** Gespielte Zeit zählt der Hub nur, solange er läuft und das Spiel erkennt. Fehlende Steam-Cover lädt er einmalig vom Steam-Server (übertragen wird nur die Spiel-Nummer). Die Bibliothek liegt in `%AppData%\GamingHub\library.json`. Battle.net- und EA-Spiele erscheinen, sobald der Hub sie einmal beim Spielen erkannt hat.
+- **Screenshots:** Die Taste gehört dann dem Hub (bei „F12“ geht z. B. der Steam-Screenshot nicht mehr). „Druck“ klappt nur, wenn in Windows unter *Barrierefreiheit › Tastatur* die Option „Druck-Taste zum Öffnen der Bildschirmausschneidefunktion“ aus ist. Im exklusiven Vollbild können Bilder schwarz werden – dann im Spiel „Randloses Fenster“ wählen. Overlay und Hinweise des Hubs sind auf den Bildern nicht zu sehen.
 - **Netzwerk-Seite:** Ist schon der Ping zum Router hoch, liegt das Problem im Heimnetz (WLAN, Kabel). Ist nur der Internet-Ping hoch, liegt es am Anbieter oder Server. Die Liste „Wer braucht gerade Internet?“ braucht den Hintergrunddienst und zählt Downloads/Updates/Browser (TCP), nicht den Spiel-Datenverkehr selbst. Die WLAN-Signalstärke zeigt Windows 11 nur, wenn unter *Datenschutz › Standort* der Zugriff für Desktop-Apps erlaubt ist. Der Speedtest nutzt speed.cloudflare.com und verbraucht je nach Leitung 100–500 MB.
 - **Overlay:** sichtbar im Fenster- oder **randlosen** Vollbildmodus, nicht im exklusiven Vollbild.
 - **Optimize** beendet nur, was in den Einstellungen angehakt ist. Windows-Systemprozesse, Virenschutz und Anti-Cheat sind fest geschützt. Vorher kommt eine Liste zum Bestätigen.

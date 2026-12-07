@@ -294,6 +294,8 @@
                 <DockPanel Grid.Row="1" Margin="6,4,6,4">
                     <Button DockPanel.Dock="Right" Content="🔄  Neu einlesen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="RescanGames_Click"
                             ToolTip="Steam, Epic, GOG, Riot und Ubisoft neu durchsuchen"/>
+                    <Button DockPanel.Dock="Right" Content="📸  Screenshots" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="ShowShots_Click"
+                            ToolTip="Alle Screenshots, nach Spiel sortiert"/>
                     <Button DockPanel.Dock="Right" Content="＋  Spiel hinzufügen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="AddGame_Click"
                             ToolTip="Eine .exe-Datei auswählen (z. B. Minecraft-Launcher oder ein Spiel ohne Launcher)"/>
                     <Grid DockPanel.Dock="Left" Width="220" Margin="0,0,14,0">
@@ -329,6 +331,56 @@
                     </ScrollViewer>
                     <TextBlock x:Name="GamesEmpty" Text="Spiele werden gesucht …" Style="{StaticResource Caption}" FontSize="14"
                                HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="460"/>
+                    <!-- Screenshot-Galerie (über den Kacheln) -->
+                    <Grid x:Name="ShotsPanel" Background="{StaticResource BgBrush}" Visibility="Collapsed">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Margin="6,0,6,6">
+                            <Button DockPanel.Dock="Left" Content="←  Zurück zu den Spielen" Style="{StaticResource GhostButton}" Click="HideShots_Click"/>
+                            <Button DockPanel.Dock="Right" Content="📁  Ordner öffnen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="OpenShotFolder_Click"/>
+                            <TextBlock x:Name="ShotsTitle" Text="SCREENSHOTS" Style="{StaticResource CardTitle}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        </DockPanel>
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="6,0,6,6">
+                            <StackPanel x:Name="ShotFilterPanel" Orientation="Horizontal"/>
+                        </ScrollViewer>
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ShotTiles">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="ShotTile_Click" MouseRightButtonUp="ShotTile_RightClick" Cursor="Hand" Margin="6" Focusable="False"
+                                                ToolTip="Klick: groß öffnen · Rechtsklick: mehr">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <StackPanel Width="240" Background="Transparent">
+                                                        <Border x:Name="Frame" Width="240" Height="135" CornerRadius="8" Background="#0F1729" BorderThickness="2" BorderBrush="Transparent">
+                                                            <Image Source="{Binding Thumb}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Caption}" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="2,4,2,0" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock x:Name="ShotsEmpty" Grid.Row="2" Text="" Style="{StaticResource Caption}" FontSize="14" TextAlignment="Center"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"/>
+                    </Grid>
+
                     <Border x:Name="GameToast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" Padding="16,8"
                             CornerRadius="10" Background="#E00B1120" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Visibility="Collapsed">
                         <TextBlock x:Name="GameToastText" Text="" TextWrapping="Wrap" MaxWidth="520"/>
@@ -536,6 +588,42 @@
                                         Margin="0" Click="AddProcess_Click"/>
                                 <Button Content="Liste aktualisieren" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="RefreshKillList_Click"/>
                             </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Screenshots -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="SCREENSHOTS" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="Im Spiel die Taste drücken – das Bild landet automatisch im Ordner des Spiels. Ansehen: Spiele › 📸 Screenshots."
+                                       Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Taste" Width="70" VerticalAlignment="Center"/>
+                                <RadioButton x:Name="ShotKeyCtrlF12" Content="Strg + F12" Tag="Strg+F12" Style="{StaticResource Chip}" GroupName="ShotKey" Checked="ShotKey_Checked"/>
+                                <RadioButton x:Name="ShotKeyAltF12" Content="Alt + F12" Tag="Alt+F12" Style="{StaticResource Chip}" GroupName="ShotKey" Checked="ShotKey_Checked"/>
+                                <RadioButton x:Name="ShotKeyF12" Content="F12" Tag="F12" Style="{StaticResource Chip}" GroupName="ShotKey" Checked="ShotKey_Checked"/>
+                                <RadioButton x:Name="ShotKeyPrint" Content="Druck" Tag="Druck" Style="{StaticResource Chip}" GroupName="ShotKey" Checked="ShotKey_Checked"/>
+                                <Button Content="Erneut versuchen" Style="{StaticResource GhostButton}" Padding="10,3" Margin="8,0,0,0" Click="RetryShotKey_Click"
+                                        ToolTip="Taste neu anmelden, z. B. nachdem in Windows das Snipping Tool von der Druck-Taste genommen wurde"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="Format" Width="70" VerticalAlignment="Center"/>
+                                <RadioButton x:Name="ShotJpg" Content="JPG (kleiner, zum Teilen)" Style="{StaticResource Chip}" GroupName="ShotFormat" Checked="ShotFormat_Checked"/>
+                                <RadioButton x:Name="ShotPng" Content="PNG (beste Qualität)" Style="{StaticResource Chip}" GroupName="ShotFormat" Checked="ShotFormat_Checked"/>
+                            </StackPanel>
+                            <DockPanel Margin="0,10,0,0">
+                                <TextBlock Text="Ordner" Width="70" VerticalAlignment="Center"/>
+                                <Button DockPanel.Dock="Right" Content="Öffnen" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="OpenShotFolder_Click"/>
+                                <Button DockPanel.Dock="Right" Content="Ändern …" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="ChangeShotFolder_Click"/>
+                                <TextBlock x:Name="ShotFolderText" Text="" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontFamily="Consolas"/>
+                            </DockPanel>
+                            <WrapPanel Margin="0,8,0,0">
+                                <CheckBox x:Name="ShotSoundCheck" Content="Kamera-Ton" Margin="0,4,20,4" Checked="ShotOptions_Changed" Unchecked="ShotOptions_Changed"/>
+                                <CheckBox x:Name="ShotOtherCheck" Content="Auch Steam- und Xbox-Game-Bar-Screenshots in der Galerie zeigen" Checked="ShotOptions_Changed" Unchecked="ShotOptions_Changed"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="ShotKeyHint" Text="" Margin="0,6,0,0" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Gut zu wissen: Die gewählte Taste gehört dann dem Hub – andere Programme bekommen sie nicht mehr. Bei „F12“ geht z. B. der Steam-Screenshot nicht mehr, bei „Druck“ das normale Kopieren des Bildschirms. „Druck“ funktioniert nur, wenn in Windows unter Einstellungen › Barrierefreiheit › Tastatur „Druck-Taste zum Öffnen der Bildschirmausschneidefunktion verwenden“ aus ist. Im exklusiven Vollbild können Bilder schwarz werden; dann im Spiel „Randloses Fenster“ einstellen."
+                                       Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
 

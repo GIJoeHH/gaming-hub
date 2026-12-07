@@ -102,6 +102,7 @@ public partial class MainWindow : Window
         _ping.Start();
         InitNetwork();
         InitLibrary();
+        InitScreenshots();
         _displays = SafeScanDisplays();
         UpdateSystemInfo();
 
@@ -339,6 +340,10 @@ public partial class MainWindow : Window
             });
         }
 
+        if (!_shotKeyOk)
+            list.Add(new WarningItem { Key = "shotkey" + _settings.ScreenshotKey, Text = "📸 " + ShotKeyProblem, Background = infoBg, Border = WarnBrush,
+                ActionText = "Einstellungen", Action = () => NavSettings.IsChecked = true });
+
         if (!_hotkeyOk)
             list.Add(new WarningItem { Key = "hotkey", Text = "ℹ Strg + Umschalt + O ist schon von einem anderen Programm belegt – Overlay dann über den Button schalten.", Background = infoBg, Border = (Brush)FindResource("AccentBrush"), ActionText = "OK", Action = () => _dismissed.Add("hotkey") });
 
@@ -560,6 +565,7 @@ public partial class MainWindow : Window
         _hwnd = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(_hwnd)?.AddHook(WndProc);
         _hotkeyOk = Native.RegisterHotKey(_hwnd, 1, Native.MOD_CONTROL | Native.MOD_SHIFT | Native.MOD_NOREPEAT, 0x4F);
+        RegisterShotKey();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -567,6 +573,11 @@ public partial class MainWindow : Window
         if (msg == Native.WM_HOTKEY && wParam.ToInt32() == 1)
         {
             ShowOverlay(_overlay == null);
+            handled = true;
+        }
+        else if (msg == Native.WM_HOTKEY && wParam.ToInt32() == ShotHotkeyId)
+        {
+            TakeScreenshot();
             handled = true;
         }
         return IntPtr.Zero;
@@ -856,6 +867,7 @@ public partial class MainWindow : Window
         CpuLimitText.Text = $"{_settings.CpuTempLimit:0} °C";
         GpuLimitText.Text = $"{_settings.GpuTempLimit:0} °C";
         PingHostBox.Text = _settings.PingFallbackHost;
+        LoadShotSettingsIntoUi();
         try
         {
             var (r, g, b) = AccentMath.ParseHex(_settings.AccentHex);
@@ -908,6 +920,7 @@ public partial class MainWindow : Window
         SettingsPage.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
         if (net) UpdateNetwork(_ping.Snapshot());
         if (games && _libraryScanned) UpdatePlayTimes();
+        if (settings && !_shotKeyOk) RegisterShotKey(); // vielleicht inzwischen frei
         if (settings)
         {
             RefreshKillList();
@@ -924,7 +937,12 @@ public partial class MainWindow : Window
     {
         _timer.Stop();
         if (_optimizer.IsActive) _optimizer.Restore(); // Energieplan zurück
-        if (_hwnd != IntPtr.Zero) Native.UnregisterHotKey(_hwnd, 1);
+        if (_hwnd != IntPtr.Zero)
+        {
+            Native.UnregisterHotKey(_hwnd, 1);
+            Native.UnregisterHotKey(_hwnd, ShotHotkeyId);
+        }
+        _shotToast?.Close();
         _overlay?.Close();
         _settings.Save();
         _fps.Dispose();

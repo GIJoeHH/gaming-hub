@@ -2,7 +2,9 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
+    <!-- Windows-10/11-APIs (Bildschirmaufnahme); läuft ab Windows 10 Version 2004 -->
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -10,7 +12,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>GamingHub</AssemblyName>
     <RootNamespace>GamingHub</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <StartupObject>GamingHub.Program</StartupObject>
     <Product>Gaming Hub</Product>
     <ApplicationIcon>Assets\GamingHub.ico</ApplicationIcon>
