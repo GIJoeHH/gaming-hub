@@ -226,6 +226,7 @@ public partial class MainWindow : Window
         if (_tick % 30 == 0) _displays = SafeScanDisplays();
         if (_tick == 8 || _tick % 21600 == 0) CheckForUpdate(); // kurz nach dem Start, dann alle 6 Stunden
         if (_tick == 12 || _tick % 21600 == 0) CheckDriverAsync();
+        if (_tick == 15) CheckTournamentAsync();
         if (_tick == 15 || _tick % 300 == 0) RefreshDrivesAsync();
         if (_tick % 3 == 0 && SettingsPage.Visibility == Visibility.Visible) UpdateSystemInfo();
         CheckAlarm(hw);
@@ -352,6 +353,11 @@ public partial class MainWindow : Window
                 Action = canInstall ? InstallUpdate : () => OpenUrl(Service.Updater.LatestDownloadUrl)
             });
         }
+
+        if (FortniteNeedsSetup)
+            list.Add(new WarningItem { Key = "fortnite-tour", Text = "🏆 Für Fortnite-Turniere fehlt noch etwas im BIOS (TPM 2.0 / Secure Boot). Der Hub zeigt, was zu tun ist.",
+                Background = infoBg, Border = WarnBrush, ActionText = "Ansehen",
+                Action = () => { _dismissed.Add("fortnite-tour"); NavSettings.IsChecked = true; } });
 
         if (WeeklyReviewPending())
             list.Add(new WarningItem { Key = "weekly" + WeeklyReview.LastWeekStart(DateTime.Now).ToString("yyyyMMdd"),

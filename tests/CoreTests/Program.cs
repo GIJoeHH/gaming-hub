@@ -241,5 +241,26 @@ Check("FPS-Trend schlechter", WeeklyReview.FpsTrendPercent(trend) == -20);
 Check("FPS-Trend zu wenig Daten", WeeklyReview.FpsTrendPercent(trend.Take(3)) == null);
 Check("Profil leer", new GameProfile().IsEmpty && !new GameProfile { Overlay = true }.IsEmpty);
 
+// --- Fortnite-Turnier-Check ---
+var okState = new SecurityState(FirmwareMode.Uefi, true, 2, true, "ASUSTeK COMPUTER INC.", "ROG STRIX B550-F", "AMD");
+var tr = TournamentCheck.Evaluate(okState);
+Check("Turnier bereit", tr.Ready && tr.Steps.Count == 0 && !tr.LegacyBlocker);
+var sbOff = TournamentCheck.Evaluate(okState with { SecureBoot = false });
+Check("Secure Boot fehlt", !sbOff.Ready && sbOff.Steps.Any(x => x.StartsWith("Secure Boot einschalten")) && !sbOff.Steps.Any(x => x.StartsWith("TPM einschalten")));
+Check("ASUS-Anleitung AMD", sbOff.Steps.Any(x => x.Contains("Install Default Secure Boot keys")));
+var tpmOff = TournamentCheck.Evaluate(okState with { TpmVersion = 0, BoardVendor = "Micro-Star International Co., Ltd.", CpuVendor = "Intel" });
+Check("TPM fehlt MSI Intel", !tpmOff.Ready && tpmOff.Steps.Any(x => x.StartsWith("TPM einschalten") && x.Contains("PTT")) && tpmOff.Rows.Any(r => r.Detail.Contains("Intel PTT")));
+var legacy = TournamentCheck.Evaluate(okState with { Firmware = FirmwareMode.LegacyBios, SecureBoot = false });
+Check("Legacy blockiert", legacy.LegacyBlocker && !legacy.Ready && legacy.Steps[0].Contains("NICHT"));
+var unk = TournamentCheck.Evaluate(okState with { TpmVersion = null });
+Check("Unbekannt nicht bereit", !unk.Ready && unk.Verdict.StartsWith("?"));
+Check("Firmware unbekannt + Secure Boot an = bereit", TournamentCheck.Evaluate(okState with { Firmware = FirmwareMode.Unknown }).Ready);
+var unkFw = TournamentCheck.Evaluate(okState with { Firmware = FirmwareMode.Unknown, SecureBoot = false });
+Check("CSM nur nach msinfo32-Prüfung", unkFw.Steps.Any(x => x.StartsWith("Erst prüfen")) && !unkFw.Steps.Any(x => x.StartsWith("CSM ausschalten")));
+Check("TPM unbekannt: kein Einschalt-Schritt", !unk.Steps.Any(x => x.StartsWith("TPM einschalten")) && unk.Steps.Any(x => x.Contains("tpm.msc")));
+Check("Legacy mit BitLocker-Hinweis", legacy.Steps.Any(x => x.Contains("BitLocker")));
+Check("Hersteller normalisiert", BiosGuide.NormalizeVendor("Gigabyte Technology Co., Ltd.") == "Gigabyte" && BiosGuide.NormalizeVendor("HP") == "HP" && BiosGuide.NormalizeVendor("Foo") == "");
+Check("Unbekannter Hersteller", BiosGuide.For("Foo", "").Name == "Mainboard");
+
 Console.WriteLine($"{passed} Tests ok, {failed} fehlgeschlagen");
 return failed == 0 ? 0 : 1;

@@ -649,6 +649,26 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Fortnite-Turnier-Check -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="FORTNITE-TURNIER-CHECK" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="Für Fortnite-Turniere (meist die mit Preisgeld) verlangt Epic, dass im BIOS „TPM 2.0“ und „Secure Boot“ eingeschaltet sind. Der Hub prüft das und zeigt die Schritte für dein Mainboard."
+                                       Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TourVerdict" Text="Wird geprüft …" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TourRows" Text="" Margin="0,8,0,0" LineHeight="20" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TourSteps" Text="" Margin="0,8,0,0" LineHeight="20" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="Erneut prüfen" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="TourRecheck_Click"/>
+                                <Button x:Name="TourBiosButton" Content="Neustart ins BIOS (Eltern)" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="TourBios_Click"
+                                        ToolTip="Startet den PC direkt in die BIOS-Einstellungen neu. Vorher alles speichern!"/>
+                                <Button Content="Ergebnis kopieren" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="TourCopy_Click"
+                                        ToolTip="Kopiert Prüfergebnis und Mainboard-Modell, z. B. um es jemandem zu schicken, der helfen kann"/>
+                                <Button Content="Epic-Hilfe" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Click="TourHelp_Click"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
                     <UniformGrid Columns="2">
                         <!-- Overlay -->
                         <Border Style="{StaticResource Card}">
